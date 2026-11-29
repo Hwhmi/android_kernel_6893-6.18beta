@@ -228,7 +228,7 @@ VFP-only 60 Hz mode beside the 96 Hz default.
 Wi-Fi pairs with the unmodified Samsung A075F `connsys` cohort
 `WIFI_RAM_CODE_soc2_2_1d_1.bin` (722,508 bytes, SHA-256
 `b01ef53c5baeb56f5c60a910bb074a604b8cb10a16c0f4660b015b813e08e953`).
-Use the companion device repository's proprietary-file guide (`docs/BLOBS.md`) for
+Use the companion device repository's proprietary-file guide (`BLOBS.md`) for
 donor extraction and SHA-256 verification.
 
 ## 📚 Documentation
