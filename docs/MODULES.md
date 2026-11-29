@@ -9,8 +9,8 @@ The normal boot load lists contain 213 modules: 189 of those DDK outputs,
 `zsmalloc`). All 20 in-tree outputs declared in `mindone/BUILD.bazel` are in
 those lists. The base is Google's `android17-6.18-2026-09_r15` prebuilt, CI 16990439.
 
-Mali kbase is **r54p1** in the M28 and later sets; earlier sets used r32p1.
-The `mali_kbase_mt6789` target now builds `mali_kbase_r54/`.
+Mali kbase is **r54p1** (upgraded from r32p1 on the earlier 6.12 line).
+The `mali_kbase_mt6789` target builds `mali_kbase_r54/`.
 CPU capacity information comes from `mtk_cpu_capacity`; `sugov_ext` is removed.
 Pair this set with a ROM that selects the standard `schedutil` governor.
 

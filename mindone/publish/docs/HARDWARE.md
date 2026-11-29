@@ -29,8 +29,8 @@ larger playback volume value is a louder gain.
 
 **Wi-Fi.** The IPv6-only allocation bug is fixed; address/mask pairs use the correct IPv4
 stride, and IPv6 changes while suspended schedule offload refresh. The framework alone
-owns firmware suspend policy; no per-cycle PM notifier rewrites it. Independent IPv4/IPv6 multicast RXFILTER policy
-is supported during suspend with the matching reviewed firmware. APF v4 is enabled with a 2048-byte program limit. See the
+owns firmware suspend policy; no per-cycle PM notifier rewrites it. APF v4 is enabled with
+a 2048-byte program limit on top of the unmodified donor `connsys` Wi-Fi firmware. See the
 [firmware pairing requirements](../README.md#wi-fi-firmware-pairing) and the
 companion device repository's proprietary-file guide.
 

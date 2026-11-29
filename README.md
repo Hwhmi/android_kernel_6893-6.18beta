@@ -225,11 +225,11 @@ VFP-only 60 Hz mode beside the 96 Hz default.
 
 ### Wi-Fi firmware pairing
 
-The RXFILTER implementation requires the reviewed
-`WIFI_RAM_CODE_soc2_2_1d_1.bin`, SHA-256
-`bfb11a2b31fdd22aadb603b186e9ae0ebc98a476a7f7adf0f4a572d520abbfec`.
-Use the companion device repository's proprietary-file guide for extraction, firmware source
-tooling and receipt checks. An arbitrary same-named firmware file is insufficient.
+Wi-Fi pairs with the unmodified Samsung A075F `connsys` cohort
+`WIFI_RAM_CODE_soc2_2_1d_1.bin` (722,508 bytes, SHA-256
+`b01ef53c5baeb56f5c60a910bb074a604b8cb10a16c0f4660b015b813e08e953`).
+Use the companion device repository's proprietary-file guide (`docs/BLOBS.md`) for
+donor extraction and SHA-256 verification.
 
 ## 📚 Documentation
 
