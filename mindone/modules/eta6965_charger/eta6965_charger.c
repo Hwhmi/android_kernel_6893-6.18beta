@@ -86,6 +86,7 @@ struct eta6965_device {
 	struct pinctrl		*pinctrl;
 	struct pinctrl_state	*ce_low;
 	struct pinctrl_state	*ce_high;
+	bool			is_secondary;
 };
 
 struct eta6965_platform {
@@ -95,11 +96,14 @@ struct eta6965_platform {
 	struct regulator_dev *rdev;
 	struct power_supply *psy;
 	bool active;
+	bool is_secondary;
 };
 
 static DEFINE_MUTEX(eta6965_binding_lock);
 static struct eta6965_device *g_eta6965;
+static struct eta6965_device *g_eta6965_sec;
 static struct eta6965_platform *eta6965_otg_binding;
+static struct eta6965_platform *eta6965_sec_binding;
 
 void mindone_eta_io_lock(void *context)
 {
@@ -264,6 +268,38 @@ static int eta_op_is_enabled(struct charger_device *dev, bool *en)
 	if (!ret)
 		*en = value != 0;
 	return ret;
+}
+
+static int eta_op_enable_chip(struct charger_device *dev, bool en)
+{
+	struct eta6965_device *eta = charger_get_data(dev);
+	bool ready = true;
+
+	if (eta->is_secondary && en) {
+		mutex_lock(&eta->lock);
+		ready = eta->pinctrl != NULL;
+		mutex_unlock(&eta->lock);
+		if (!ready)
+			return -ENODEV;
+	}
+	return eta_op_enable(dev, en);
+}
+
+static int eta_op_is_chip_enabled(struct charger_device *dev, bool *en)
+{
+	struct eta6965_device *eta = charger_get_data(dev);
+	bool ready = true;
+
+	if (eta->is_secondary) {
+		mutex_lock(&eta->lock);
+		ready = eta->pinctrl != NULL;
+		mutex_unlock(&eta->lock);
+		if (!ready) {
+			*en = false;
+			return 0;
+		}
+	}
+	return eta_op_is_enabled(dev, en);
 }
 static int eta_op_plug_in(struct charger_device *dev)  { return eta_op_enable(dev, true); }
 static int eta_op_plug_out(struct charger_device *dev) { return eta_op_enable(dev, false); }
@@ -447,8 +483,10 @@ static int eta_op_event(struct charger_device *dev, u32 event, u32 args)
 
 static const struct charger_ops eta6965_chg_ops = {
 	.enable			= eta_op_enable,
+	.enable_chip		= eta_op_enable_chip,
 	.send_ta_current_pattern = eta_op_send_ta_current_pattern,
 	.is_enabled		= eta_op_is_enabled,
+	.is_chip_enabled	= eta_op_is_chip_enabled,
 	.is_charging_done	= eta_op_is_charging_done,
 	.plug_in		= eta_op_plug_in,
 	.plug_out		= eta_op_plug_out,
@@ -686,6 +724,11 @@ static int eta6965_probe(struct i2c_client *client)
 	if (of_property_read_string(eta->dev->of_node, "charger_name", &chg_name))
 		chg_name = "primary_chg";
 
+	if (!strcmp(chg_name, "secondary_chg")) {
+		eta->is_secondary = true;
+		eta6965_logic(eta, ETA_OP_ENABLE, 0, NULL);
+	}
+
 	eta->ws = wakeup_source_register(NULL, "eta6965_resume");
 
 	eta->chg_dev = charger_device_register(chg_name, eta->dev, eta,
@@ -709,6 +752,17 @@ static int eta6965_probe(struct i2c_client *client)
 		}
 		g_eta6965 = eta;
 		mutex_unlock(&eta6965_binding_lock);
+	} else if (eta->is_secondary) {
+		mutex_lock(&eta6965_binding_lock);
+		if (g_eta6965_sec) {
+			mutex_unlock(&eta6965_binding_lock);
+			charger_device_unregister(eta->chg_dev);
+			if (eta->ws)
+				wakeup_source_unregister(eta->ws);
+			return -EBUSY;
+		}
+		g_eta6965_sec = eta;
+		mutex_unlock(&eta6965_binding_lock);
 	}
 	return 0;
 }
@@ -720,6 +774,8 @@ static void eta6965_remove(struct i2c_client *client)
 	mutex_lock(&eta6965_binding_lock);
 	if (g_eta6965 == eta)
 		g_eta6965 = NULL;
+	if (g_eta6965_sec == eta)
+		g_eta6965_sec = NULL;
 	mutex_unlock(&eta6965_binding_lock);
 	if (eta && !IS_ERR(eta->chg_dev))
 		charger_device_unregister(eta->chg_dev);
@@ -817,9 +873,13 @@ static void eta6965_platform_release(struct eta6965_platform *binding)
 	binding->active = false;
 	if (eta6965_otg_binding == binding)
 		eta6965_otg_binding = NULL;
+	if (eta6965_sec_binding == binding)
+		eta6965_sec_binding = NULL;
 	mutex_unlock(&eta6965_binding_lock);
 	mutex_lock(&eta->lock);
 	if (eta->pinctrl == binding->pinctrl) {
+		if (binding->is_secondary && eta->pinctrl && eta->ce_high)
+			pinctrl_select_state(eta->pinctrl, eta->ce_high);
 		eta->pinctrl = NULL;
 		eta->ce_low = NULL;
 		eta->ce_high = NULL;
@@ -841,6 +901,9 @@ static int eta6965_plat_probe(struct platform_device *pdev)
 		.num_supplicants = ARRAY_SIZE(eta6965_supplied_to),
 	};
 	struct regulator_config config = { .dev = &pdev->dev };
+	bool is_sec = (uintptr_t)device_get_match_data(&pdev->dev) != 0;
+	struct eta6965_device **slot_dev = is_sec ? &g_eta6965_sec : &g_eta6965;
+	struct eta6965_platform **slot_bind = is_sec ? &eta6965_sec_binding : &eta6965_otg_binding;
 	struct eta6965_platform *binding;
 	struct eta6965_device *eta;
 	struct device *supplier = NULL;
@@ -850,8 +913,8 @@ static int eta6965_plat_probe(struct platform_device *pdev)
 	int ret;
 
 	mutex_lock(&eta6965_binding_lock);
-	if (g_eta6965)
-		supplier = get_device(g_eta6965->dev);
+	if (*slot_dev)
+		supplier = get_device((*slot_dev)->dev);
 	mutex_unlock(&eta6965_binding_lock);
 	if (!supplier)
 		return -EPROBE_DEFER;
@@ -866,8 +929,8 @@ static int eta6965_plat_probe(struct platform_device *pdev)
 	}
 	eta = dev_get_drvdata(supplier);
 	mutex_lock(&eta6965_binding_lock);
-	ret = !eta || g_eta6965 != eta ? -EPROBE_DEFER :
-		eta6965_otg_binding ? -EBUSY : 0;
+	ret = !eta || *slot_dev != eta ? -EPROBE_DEFER :
+		*slot_bind ? -EBUSY : 0;
 	mutex_unlock(&eta6965_binding_lock);
 	if (ret)
 		goto unlock;
@@ -882,31 +945,52 @@ static int eta6965_plat_probe(struct platform_device *pdev)
 	}
 	binding->eta = eta;
 	binding->supplier = supplier;
+	binding->is_secondary = is_sec;
 	device_unlock(supplier);
 	mutex_lock(&eta6965_binding_lock);
-	if (eta6965_otg_binding) {
+	if (*slot_bind) {
 		mutex_unlock(&eta6965_binding_lock);
 		ret = -EBUSY;
 		goto release;
 	}
-	eta6965_otg_binding = binding;
+	*slot_bind = binding;
 	mutex_unlock(&eta6965_binding_lock);
 
 	pinctrl = devm_pinctrl_get(&pdev->dev);
-	if (!IS_ERR(pinctrl)) {
+	if (IS_ERR(pinctrl)) {
+		if (PTR_ERR(pinctrl) == -EPROBE_DEFER) {
+			ret = -EPROBE_DEFER;
+			goto release;
+		}
+	} else {
 		low = pinctrl_lookup_state(pinctrl, "psc_chg_en_low");
 		high = pinctrl_lookup_state(pinctrl, "psc_chg_en_high");
 		if (!IS_ERR(low) && !IS_ERR(high)) {
 			binding->pinctrl = pinctrl;
 			mutex_lock(&eta->lock);
+			if (is_sec)
+				pinctrl_select_state(pinctrl, high);
 			eta->ce_low = low;
 			eta->ce_high = high;
 			eta->pinctrl = pinctrl;
 			mutex_unlock(&eta->lock);
 		}
 	}
-	if (!binding->pinctrl)
+	if (!binding->pinctrl) {
+		if (is_sec) {
+			dev_err(&pdev->dev, "eta6965_sec: missing psc_chg_en pin states\n");
+			ret = -ENODEV;
+			goto release;
+		}
 		dev_warn(&pdev->dev, "eta6965: no psc_chg_en pin states, CE left as is\n");
+	}
+	if (is_sec) {
+		mutex_lock(&eta6965_binding_lock);
+		binding->active = true;
+		mutex_unlock(&eta6965_binding_lock);
+		platform_set_drvdata(pdev, binding);
+		return 0;
+	}
 	psy_config.drv_data = binding;
 	binding->psy = power_supply_register(&pdev->dev, &eta6965_psy_desc,
 					     &psy_config);
@@ -948,7 +1032,8 @@ static void eta6965_plat_remove(struct platform_device *pdev)
 }
 
 static const struct of_device_id eta6965_plat_of_match[] = {
-	{ .compatible = "mediatek,eta6965_chg_driver" },
+	{ .compatible = "mediatek,eta6965_chg_driver", .data = (const void *)0 },
+	{ .compatible = "mediatek,eta6965_chg_sec", .data = (const void *)1 },
 	{ }
 };
 MODULE_DEVICE_TABLE(of, eta6965_plat_of_match);

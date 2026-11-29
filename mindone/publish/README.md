@@ -41,7 +41,7 @@ use proprietary legacy backends and vendor-specific HIDL interfaces.
 | Device tree | `mindone/dts/`, reconstructed and adapted for this board |
 | Configuration | `mindone/mindone.fragment` over `gki_defconfig` |
 | Device modules | `mindone/modules/BUILD.bazel` DDK targets and the platform module outputs in `mindone/BUILD.bazel` |
-| Normal boot lists | `mindone/vendor_boot.modules.load` (21) and `mindone/vendor_dlkm.modules.load` (192); combined `mindone/modules/modules.load` (213) |
+| Normal boot lists | `mindone/vendor_boot.modules.load` (21) and `mindone/vendor_dlkm.modules.load` (191); combined `mindone/modules/modules.load` (212) |
 | Recovery list | `mindone/vendor_boot.modules.load.recovery` (107), selected by `modules_recovery_list` |
 | Version forks | `mindone/modules/include/mindone/compat-*.h` only |
 | KMI contract | Google's symbol list for the release; no private allowlist for additional core imports |
@@ -113,7 +113,8 @@ carried as DDK modules copied from the ACK 6.18 sources, with what this board ne
 - **Clocks.** `clk-mtk-ack` is the clk-mtk core of ACK 6.18 as one module. The MT6789 clock
   modules are data drivers over it and keep their module names, compatibles, clock names
   and dt-bindings IDs; the 19 clocks formerly held by `clk_bringup.ko` carry native
-  `CLK_IS_CRITICAL` flags. The core differs from ACK in two places the MT6789 hardware needs:
+  `CLK_IS_CRITICAL` flags, and every MT6789 clock driver sets `.sync_state = clk_sync_state`
+  (replacing `clk_disable_unused.ko`). The core differs from ACK in two places the MT6789 hardware needs:
   a mux is updated on every enable, and PLL rate changes go through the FHCTL hook.
 - **Power domains.** `mtk-pm-domains` describes the fifteen MT6789 domains with their
   bus-protection steps, and waits 100 µs after the power acknowledgement before it

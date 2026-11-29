@@ -89,12 +89,25 @@ def bringup_critical_flag(fork, ack):
     return aflags == fflags | {'CLK_IS_CRITICAL'} and 'CLK_IS_CRITICAL' not in fflags
 
 
+def pwr_gate_disable_guard(fork, ack):
+    fhead, ftrace, ffinal = split_trace(fork)
+    ahead, atrace, afinal = split_trace(ack)
+    if fhead != ahead or not re.match(r'^\S+ (disable|disable_unused) (zero|ones|mix1)$', fhead):
+        return False
+    i = 0
+    while i < len(atrace) and atrace[i].startswith('Rspm:'):
+        i += 1
+    return i > 0 and atrace[i:] == ftrace and afinal == ffinal
+
+
 ALLOWED = [
     ('PLL div-enable order', pll_div_enable_order,
      'fork sets en_mask before BIT(pll_en_bit) in prepare and clears it after in unprepare; ACK sets it after '
      'and clears it before; same register (en_reg == reg), same accesses and delays, same final state'),
     ('bring-up critical clocks', bringup_critical_flag,
      '19 clocks formerly held by clk_bringup.ko carry CLK_IS_CRITICAL directly in clk_mt6789/clk_mt6789_bus'),
+    ('power-domain gate disable guard', pwr_gate_disable_guard,
+     'MT6789_PWR_GATE_OPS checks SPM power-domain status before disable so clk_sync_state skips powered-down blocks'),
 ]
 MUTATIONS = [
     ('clk_mt6789_bus', 'infra gate set_ofs', '\t.set_ofs = 0x80,', '\t.set_ofs = 0x84,'),
@@ -166,6 +179,11 @@ MUTATIONS = [
      'PLL(CLK_APMIXED_USBPLL, "usbpll", 0x3c4, 0x3cc, 0x0, 0,'),
     ('clk_mt6789/clk-mt6789.c', 'PLL fmin', '#define MT6789_PLL_FMIN\t\t(1500UL * MHZ)', '#define MT6789_PLL_FMIN\t\t(1000UL * MHZ)'),
     ('clk_mt6789/clk-mt6789.c', 'PLL integer bits', '#define MT6789_INTEGER_BITS\t8', '#define MT6789_INTEGER_BITS\t7'),
+    ('clk_mt6789_mmsys', 'sync_state dropped (mmsys)',
+     '\t\t.sync_state = clk_sync_state,', '\t\t.sync_state = NULL,'),
+    ('clk_mt6789/clk-mt6789.c', 'sync_state dropped (apmixed)',
+     '\t\t.name = "clk-mt6789-apmixed",\n\t\t.of_match_table = of_match_clk_mt6789_apmixed,\n\t\t.sync_state = clk_sync_state,',
+     '\t\t.name = "clk-mt6789-apmixed",\n\t\t.of_match_table = of_match_clk_mt6789_apmixed,'),
     ('clk_mtk_ack/clk-mux.c', 'mux update only after a gated reparent',
      'BIT(mux->data->gate_shift));\n\n\tif (mux->data->upd_shift >= 0) {',
      'BIT(mux->data->gate_shift));\n\n\tif (mux->reparent && mux->data->upd_shift >= 0) {'),
@@ -274,12 +292,14 @@ class Side:
             return None, err
         environment = dict(os.environ, ASAN_OPTIONS='detect_leaks=0', UBSAN_OPTIONS='print_stacktrace=1')
         out = []
-        for mode in ('full', 'nospm'):
+        for mode in ('full', 'nospm', 'disable-guard'):
             result = subprocess.run([str(binary), mode], capture_output=True, text=True, env=environment, timeout=600)
             if result.returncode:
                 return None, '%s exit %d: %s' % (mode, result.returncode, result.stderr.strip()[-300:])
-            out.append(result.stdout if mode == 'full' else
-                       ''.join('nospm: ' + line for line in result.stdout.splitlines(True)))
+            if mode == 'full':
+                out.append(result.stdout)
+            elif mode == 'nospm':
+                out.append(''.join('nospm: ' + line for line in result.stdout.splitlines(True)))
         return out[0] + out[1], ''
 
 

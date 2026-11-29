@@ -39,7 +39,8 @@ static int _name##_enable(struct clk_hw *hw)				\
 									\
 static void _name##_disable(struct clk_hw *hw)				\
 {									\
-	(_base).disable(hw);						\
+	if (mt6789_clk_pwr_up(_domains))				\
+		(_base).disable(hw);					\
 }									\
 									\
 static const struct clk_ops _name = {					\

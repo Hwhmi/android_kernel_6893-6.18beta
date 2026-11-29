@@ -807,6 +807,30 @@ static bool cg_read_happens(struct hclk *c, int *result)
 	return false;
 }
 
+static bool cg_disable_touches_hw(struct hclk *c)
+{
+	const char *t;
+	const char *p;
+
+	trace_start();
+	c->ops->disable(c->hw);
+	t = trace_stop();
+	for (p = t; (p = strstr(p, " R")); p += 2) {
+		if (strncmp(p, " Rspm:", 6))
+			return true;
+	}
+	for (p = t; (p = strstr(p, " W")); p += 2) {
+		if (strncmp(p, " Wspm:", 6))
+			return true;
+	}
+	return false;
+}
+
+void clk_sync_state(struct device *dev)
+{
+	(void)dev;
+}
+
 static const unsigned long rates[] = {
 	26000000, 22579200, 24576000, 180633600, 196608000, 208000000, 286000000, 390000000,
 	416000000, 594000000, 1000000000, 1200000000, 1340000000, 1500000000, 2000000000,
@@ -1072,6 +1096,11 @@ static void probe_all(void)
 	for (i = 0; i < ndrivers; i++) {
 		const struct of_device_id *id;
 
+		if (drivers[i]->driver.sync_state != clk_sync_state) {
+			fprintf(stderr, "driver %s missing sync_state=clk_sync_state\n",
+				drivers[i]->driver.name ? drivers[i]->driver.name : "?");
+			exit(3);
+		}
 		for (id = drivers[i]->driver.of_match_table; id->compatible[0]; id++) {
 			struct platform_device *pdev = calloc(1, sizeof(*pdev));
 			int r = region_of(id->compatible);
@@ -1093,6 +1122,7 @@ int main(int argc, char **argv)
 {
 	int i;
 	bool nospm = argc > 1 && !strcmp(argv[1], "nospm");
+	bool disable_guard = argc > 1 && !strcmp(argv[1], "disable-guard");
 
 	spm_present = !nospm;
 	spm_region();
@@ -1100,6 +1130,40 @@ int main(int argc, char **argv)
 	qsort(clks, nclks, sizeof(clks[0]), cmp_clk);
 	for (i = 0; i < nclks; i++)
 		clks[i].hw->clk->index = i;
+	if (disable_guard) {
+		int checked = 0;
+
+		for (i = 0; i < nclks; i++) {
+			size_t d;
+			int v;
+
+			if (clks[i].kind != KIND_CUSTOM || !clks[i].ops->is_enabled || !clks[i].ops->disable ||
+			    !strcmp(regions[clks[i].region].compatible, "mediatek,mt6789-topckgen"))
+				continue;
+			for (d = 0; d < ARRAY_SIZE(oracle_domains); d++) {
+				int f;
+
+				for (f = 0; f < NFAULTS; f++) {
+					fill(clks[i].region, 1);
+					spm_all_up();
+					spm_fault(d, f);
+					if (cg_read_happens(&clks[i], &v))
+						continue;
+					checked++;
+					if (cg_disable_touches_hw(&clks[i])) {
+						fprintf(stderr, "disable touched CG when %s fault %d down: %s\n",
+							oracle_domains[d].name, f, clks[i].name);
+						return 4;
+					}
+				}
+			}
+		}
+		if (!checked) {
+			fprintf(stderr, "disable-guard checked zero guarded clocks\n");
+			return 4;
+		}
+		return 0;
+	}
 	if (nospm) {
 		for (i = 0; i < nclks; i++) {
 			int v;

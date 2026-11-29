@@ -85,6 +85,7 @@ static struct platform_driver clk_mt6789_audiosys_drv = {
 	.driver = {
 		.name = "clk-mt6789-audiosys",
 		.of_match_table = of_match_clk_mt6789_audiosys,
+		.sync_state = clk_sync_state,
 	},
 };
 module_platform_driver(clk_mt6789_audiosys_drv);

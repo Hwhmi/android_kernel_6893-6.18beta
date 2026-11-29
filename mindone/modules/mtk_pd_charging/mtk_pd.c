@@ -754,11 +754,12 @@ static int pd_sc_set_charger(struct chg_alg_device *alg)
 	return 0;
 }
 
-static int pd_dcs_set_charger(struct chg_alg_device *alg)
+static int pd_dcs_set_charger(struct chg_alg_device *alg, int vbus)
 {
 	struct mtk_pd *pd;
-	bool chg2_enable = true;
+	bool chg2_enable = vbus > 5000;
 	bool chg2_chip_enabled = false;
+	unsigned int mivr;
 	int ret;
 	int ichg1_min = -1, ichg2_min = -1;
 	int aicr1_min = -1;
@@ -767,7 +768,8 @@ static int pd_dcs_set_charger(struct chg_alg_device *alg)
 
 	if (pd->input_current_limit1 == 0 ||
 		pd->charging_current_limit1 == 0 ||
-		pd->charging_current_limit2 == 0) {
+		(chg2_enable && pd->state != PD_POSTCC &&
+		 pd->charging_current_limit2 == 0)) {
 		pr_notice("input/charging current is 0, end PD\n");
 		return -1;
 	}
@@ -811,20 +813,28 @@ static int pd_dcs_set_charger(struct chg_alg_device *alg)
 
 	if (pd->input_current1 == 0 ||
 		pd->charging_current1 == 0 ||
-		pd->charging_current2 == 0) {
+		(chg2_enable && pd->state != PD_POSTCC &&
+		 pd->charging_current2 == 0)) {
 		pd_err("current is zero %d %d %d\n",
 			pd->input_current1,
 			pd->charging_current1,
 			pd->charging_current2);
 		pd_hal_enable_charger(alg, CHG2, false);
 		pd_hal_charger_enable_chip(alg, CHG2, false);
+		pd_hal_enable_termination(alg, CHG1, true);
 		return -1;
 	}
 
 	chg2_chip_enabled = pd_hal_is_chip_enable(alg, CHG2);
 	pd_err("chg2_en:%d %d %d\n",
 		chg2_enable, chg2_chip_enabled, pd->state);
-	if (pd->state == PD_RUN) {
+	if (!chg2_enable) {
+		if (chg2_chip_enabled) {
+			pd_hal_enable_charger(alg, CHG2, false);
+			pd_hal_charger_enable_chip(alg, CHG2, false);
+		}
+		pd_hal_enable_termination(alg, CHG1, true);
+	} else if (pd->state == PD_RUN) {
 		if (!chg2_chip_enabled)
 			pd_hal_charger_enable_chip(alg, CHG2, true);
 		pd_hal_enable_charger(alg, CHG2, true);
@@ -832,6 +842,14 @@ static int pd_dcs_set_charger(struct chg_alg_device *alg)
 			CHG2, pd->charging_current2);
 		pd_hal_set_charging_current(alg,
 			CHG2, pd->charging_current2);
+		pd_hal_set_cv(alg, CHG2, pd->cv);
+		if (!chg2_chip_enabled) {
+			mivr = pd->min_charger_voltage / 1000;
+			if (vbus > PD_VBUS_IR_DROP_THRESHOLD &&
+			    (unsigned int)(vbus - PD_VBUS_IR_DROP_THRESHOLD) > mivr)
+				mivr = vbus - PD_VBUS_IR_DROP_THRESHOLD;
+			pd_hal_set_mivr(alg, CHG1, mivr * 1000);
+		}
 
 		pd_hal_set_eoc_current(alg, CHG1,
 			pd->dual_polling_ieoc);
@@ -841,10 +859,22 @@ static int pd_dcs_set_charger(struct chg_alg_device *alg)
 		if (!chg2_chip_enabled)
 			pd_hal_charger_enable_chip(alg, CHG2, true);
 		pd_hal_enable_charger(alg, CHG2, true);
+		pd_hal_set_cv(alg, CHG2, pd->cv);
+		if (!chg2_chip_enabled) {
+			mivr = pd->min_charger_voltage / 1000;
+			if (vbus > PD_VBUS_IR_DROP_THRESHOLD &&
+			    (unsigned int)(vbus - PD_VBUS_IR_DROP_THRESHOLD) > mivr)
+				mivr = vbus - PD_VBUS_IR_DROP_THRESHOLD;
+			pd_hal_set_mivr(alg, CHG1, mivr * 1000);
+		}
 		pd_hal_set_eoc_current(alg, CHG1, pd->dual_polling_ieoc);
 		pd_hal_enable_termination(alg, CHG1, false);
 		pd_hal_safety_check(alg, pd->dual_polling_ieoc);
 	} else if (pd->state == PD_POSTCC) {
+		if (chg2_chip_enabled) {
+			pd_hal_enable_charger(alg, CHG2, false);
+			pd_hal_charger_enable_chip(alg, CHG2, false);
+		}
 		pd_hal_set_eoc_current(alg, CHG1, 150000);
 		pd_hal_enable_termination(alg, CHG1, true);
 	} else {
@@ -880,7 +910,19 @@ static int __pd_run(struct chg_alg_device *alg)
 {
 	struct mtk_pd *pd = dev_get_drvdata(&alg->dev);
 	int vbus = 0;
-	int cur, idx, ret, ret_value = ALG_RUNNING;
+	int cur, idx, ret, uisoc, ret_value = ALG_RUNNING;
+
+	uisoc = pd_hal_get_uisoc(alg);
+	if (uisoc >= pd->pd_stop_battery_soc ||
+	    (uisoc == -1 && pd->ref_vbat > pd->vbat_threshold)) {
+		if (alg->config == DUAL_CHARGERS_IN_SERIES) {
+			pd_hal_enable_charger(alg, CHG2, false);
+			pd_hal_charger_enable_chip(alg, CHG2, false);
+			pd_hal_enable_termination(alg, CHG1, true);
+		}
+		pd->state = PD_HW_READY;
+		return ALG_DONE;
+	}
 
 	ret = __mtk_pdc_get_setting(alg, &vbus, &cur, &idx);
 
@@ -900,15 +942,11 @@ static int __pd_run(struct chg_alg_device *alg)
 	}
 
 	if (alg->config == DUAL_CHARGERS_IN_SERIES) {
-		if (pd_dcs_set_charger(alg) != 0) {
+		if (pd_dcs_set_charger(alg, vbus) != 0)
 			ret_value = ALG_DONE;
-			//goto out;
-		}
 	} else {
-		if (pd_sc_set_charger(alg) != 0) {
+		if (pd_sc_set_charger(alg) != 0)
 			ret_value = ALG_DONE;
-			//goto out;
-		}
 	}
 
 	return ret_value;
@@ -1020,7 +1058,8 @@ static int _pd_stop_algo(struct chg_alg_device *alg)
 		if (alg->config == DUAL_CHARGERS_IN_SERIES) {
 			pd_hal_enable_charger(alg, CHG2, false);
 			pd_hal_charger_enable_chip(alg,
-			CHG2, false);
+				CHG2, false);
+			pd_hal_enable_termination(alg, CHG1, true);
 		}
 		break;
 	default:
@@ -1128,7 +1167,8 @@ static int pd_plugout_reset(struct chg_alg_device *alg)
 		if (alg->config == DUAL_CHARGERS_IN_SERIES) {
 			pd_hal_enable_charger(alg, CHG2, false);
 			pd_hal_charger_enable_chip(alg,
-			CHG2, false);
+				CHG2, false);
+			pd_hal_enable_termination(alg, CHG1, true);
 		}
 		pd->pd_cap_max_watt = -1;
 		pd->pd_idx = -1;

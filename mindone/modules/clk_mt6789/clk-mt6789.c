@@ -816,6 +816,7 @@ static struct platform_driver clk_mt6789_apmixed_drv = {
 	.driver = {
 		.name = "clk-mt6789-apmixed",
 		.of_match_table = of_match_clk_mt6789_apmixed,
+		.sync_state = clk_sync_state,
 	},
 };
 
@@ -831,6 +832,7 @@ static struct platform_driver clk_mt6789_topck_drv = {
 	.driver = {
 		.name = "clk-mt6789-topck",
 		.of_match_table = of_match_clk_mt6789_topck,
+		.sync_state = clk_sync_state,
 	},
 };
 

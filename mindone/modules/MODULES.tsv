@@ -25,7 +25,6 @@ ccmni	ccmni.ko	ddk	yes	vendor_dlkm	ccmni
 cfg80211	cfg80211.ko	in-tree	yes	vendor_dlkm	-
 charger_class	charger_class.ko	ddk	yes	vendor_dlkm,recovery	charger_class
 charger_cooling	charger_cooling.ko	ddk	yes	vendor_dlkm	charger_cooling
-clk_disable_unused	clk_disable_unused.ko	ddk	yes	vendor_dlkm	clk_disable_unused
 clk_fmeter_mt6789	clk_fmeter_mt6789.ko	ddk	yes	vendor_boot,recovery	clk_fmeter_mt6789
 clk_mt6789	clk-mt6789.ko	ddk	yes	vendor_boot,recovery	clk_mt6789
 clk_mt6789_audiosys	clk_mt6789_audiosys.ko	ddk	yes	vendor_dlkm,recovery	clk_mt6789_audiosys

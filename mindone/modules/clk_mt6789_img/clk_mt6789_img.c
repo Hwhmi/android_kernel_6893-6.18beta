@@ -88,6 +88,7 @@ static struct platform_driver clk_mt6789_img_drv = {
 	.driver = {
 		.name = "clk-mt6789-img",
 		.of_match_table = of_match_clk_mt6789_img,
+		.sync_state = clk_sync_state,
 	},
 };
 module_platform_driver(clk_mt6789_img_drv);

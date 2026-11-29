@@ -55,6 +55,7 @@ static struct platform_driver clk_mt6789_mfgcfg_drv = {
 	.driver = {
 		.name = "clk-mt6789-mfgcfg",
 		.of_match_table = of_match_clk_mt6789_mfgcfg,
+		.sync_state = clk_sync_state,
 	},
 };
 module_platform_driver(clk_mt6789_mfgcfg_drv);

@@ -136,10 +136,14 @@ struct device_node {
 	int region;
 };
 
+struct device;
+void clk_sync_state(struct device *dev);
+
 struct device_driver_stub {
 	const char *name;
 	void *owner;
 	const struct of_device_id *of_match_table;
+	void (*sync_state)(struct device *dev);
 };
 
 struct device {

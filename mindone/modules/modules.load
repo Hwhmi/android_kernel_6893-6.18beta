@@ -204,7 +204,6 @@ mtk-lpm-dbg-common-v1.ko
 mtk_lpm_plat_v1.ko
 mtk-lpm-dbg-mt6789.ko
 cache_parity.ko
-clk_disable_unused.ko
 mtk_cm_mgr.ko
 mtk_cm_mgr_mt6789.ko
 mtk_dvfsrc_helper.ko

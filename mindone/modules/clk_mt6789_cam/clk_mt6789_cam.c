@@ -115,6 +115,7 @@ static struct platform_driver clk_mt6789_cam_drv = {
 	.driver = {
 		.name = "clk-mt6789-cam",
 		.of_match_table = of_match_clk_mt6789_cam,
+		.sync_state = clk_sync_state,
 	},
 };
 module_platform_driver(clk_mt6789_cam_drv);

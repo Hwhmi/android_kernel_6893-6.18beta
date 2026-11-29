@@ -710,25 +710,6 @@ ddk_module(
 )
 
 ddk_module(
-    name = "clk_disable_unused",
-    srcs = [
-        "clk_disable_unused/clk_disable_unused.c",
-    ],
-    out = "clk_disable_unused.ko",
-    hdrs = glob([
-        "clk_disable_unused/**/*.h",
-        "clk_disable_unused/**/.gitkeep",
-    ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
-    includes = [
-        "clk_disable_unused",
-        "include",
-    ],
-    copts = _MINDONE_COPTS,
-    deps = [":mindone_headers"],
-)
-
-ddk_module(
     name = "clk_fmeter_mt6789",
     srcs = [
         "clk_fmeter_mt6789/clk_fmeter_mt6789_core.c",
@@ -5841,7 +5822,6 @@ kernel_module_group(
         ":mddp",
         ":charger_class",
         ":charger_cooling",
-        ":clk_disable_unused",
         ":clk_fmeter_mt6789",
         ":clk_mt6789",
         ":clk_mt6789_audiosys",
