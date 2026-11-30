@@ -251,8 +251,8 @@ jobs:
           cp -f common/mindone/vendor_boot.modules.load "$KIT/modules.load.ramdisk"
           cp -f common/mindone/vendor_boot.modules.load.recovery "$KIT/modules.load.recovery"
           cp -f common/mindone/vendor_dlkm.modules.load "$KIT/vendor_dlkm.modules.load"
-          cp -f "$GKI_DIR/system_dlkm.modules.load" "$KIT/modules.load.system"
-          cp -f "$GKI_DIR/system_dlkm.modules.load" "$KIT/system_dlkm.modules.load"
+          cp -f common/mindone/system_dlkm.modules.load "$KIT/modules.load.system"
+          cp -f common/mindone/system_dlkm.modules.load "$KIT/system_dlkm.modules.load"
           cp -f "$GKI_DIR/system_dlkm.modules.blocklist" "$KIT/system_dlkm.modules.blocklist"
 
           for lf in "$KIT/modules.load" "$KIT/modules.load.ramdisk" "$KIT/modules.load.recovery"; do
