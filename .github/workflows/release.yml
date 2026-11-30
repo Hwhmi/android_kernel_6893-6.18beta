@@ -319,7 +319,7 @@ jobs:
               raise SystemExit(f"unexpected GKI kernel_release format: {krel!r}")
           kmi_prefix, page_suffix = m_kmi.group(1), m_kmi.group(2)
           vendor_vm_re = re.compile(
-              rf"^{re.escape(kmi_prefix)}-g[0-9a-f]{{7,40}}(-ab\d+)?{re.escape(page_suffix)} "
+              rf"^{re.escape(kmi_prefix)}(-g[0-9a-f]{{7,40}})?(-ab\d+)?{re.escape(page_suffix)} "
               r"SMP preempt mod_unload modversions aarch64$"
           )
 
