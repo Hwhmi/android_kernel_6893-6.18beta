@@ -19,14 +19,16 @@ PRELUDE = '''#include <assert.h>
 #define pr_info(...) ((void)0)
 #define STUB_PHYS 0x7a000000u
 typedef unsigned long long phys_addr_t;
+struct device { int unused; };
 struct v1_data { unsigned int version, ctx, frame, job, freq; };
-struct kbase_device { struct v1_data *v1; struct { phys_addr_t phyaddr; } job_status_addr; };
+struct kbase_device { struct device *dev; struct v1_data *v1; struct { phys_addr_t phyaddr; } job_status_addr; };
 enum { GPU_MEM_ID = 3 };
 static struct kbase_device device;
 static unsigned char memory[64] __attribute__((aligned(8)));
 static unsigned long long stub_size;
 static phys_addr_t stub_virt;
 static int setups;
+static int ddr_inits;
 static size_t setup_size;
 static phys_addr_t sspm_reserve_mem_get_phys(int id) { assert(id == GPU_MEM_ID); return STUB_PHYS; }
 static phys_addr_t sspm_reserve_mem_get_virt(int id) { assert(id == GPU_MEM_ID); return stub_virt; }
@@ -36,6 +38,11 @@ static void MTKGPUQoS_setup(struct v1_data *v1, phys_addr_t phyaddr, size_t size
 	assert(v1 && phyaddr == STUB_PHYS);
 	setups++;
 	setup_size = size;
+}
+static void MTKGPUQoS_ddr_bw_init(struct device *dev)
+{
+	(void)dev;
+	ddr_inits++;
 }
 static phys_addr_t rec_phys_addr, rec_virt_addr;
 static unsigned long long rec_size;
@@ -66,12 +73,12 @@ def function(source, signature):
 def bm_writes_guarded(ring):
     blocks = re.findall(r'#if IS_ENABLED\(CONFIG_MALI_MTK_GPU_BM_2\)(.*?)#endif', ring, re.S)
     writes = [block for block in blocks if 'kbdev->v1->' in block]
-    if len(writes) != 2:
-        raise ValueError('Expected two bandwidth monitor write blocks in jm_rb, found ' + str(len(writes)))
-    for block in writes:
-        if not re.search(r'if \(js == 0 && kbdev->v1\) \{\s*kbdev->v1->ctx', block):
-            return False
-    return True
+    if len(writes) != 1:
+        raise ValueError('Expected one bandwidth monitor write block in jm_rb, found ' + str(len(writes)))
+    block = writes[0]
+    if 'kbdev->v1->freq' in block:
+        return False
+    return re.search(r'\(js == 0 \|\| js == 1\) && kbdev->v1\)\s*\{[^}]*kbdev->v1->ctx', block, re.S) is not None
 
 
 def probe_contained(core):
@@ -127,12 +134,17 @@ def main():
                                                           r'ERROR: AddressSanitizer', result.stderr):
                     raise RuntimeError(f'Mutation {name} escaped case {case}: {result.stdout}{result.stderr}')
             print('PASS rejected ' + name)
-        if bm_writes_guarded(ring.replace('if (js == 0 && kbdev->v1) {', 'if (js == 0) {', 1)):
+        if bm_writes_guarded(ring.replace('(js == 0 || js == 1) && kbdev->v1)', '(js == 0 || js == 1))', 1)):
             raise RuntimeError('Guard check accepted an unguarded write')
+        if bm_writes_guarded(ring.replace('(js == 0 || js == 1) && kbdev->v1)', '(js == 0) && kbdev->v1)', 1)):
+            raise RuntimeError('Guard check accepted compute-blind js == 0 filter')
+        if bm_writes_guarded(ring.replace('kbdev->v1->job = next_katom->work_id;',
+                                          'kbdev->v1->job = next_katom->work_id;\n\t\t\tkbdev->v1->freq = js;', 1)):
+            raise RuntimeError('Guard check accepted freq clobber')
         if probe_contained(core.replace('\t\terr = 0;\n', '', 1)):
             raise RuntimeError('Probe check accepted a failing probe')
-        print('PASS rejected unguarded-write and failing-probe text controls')
-    print(f'PASS gpu-bm: {len(CASES)} setup cases, 2 executed mutations, 2 text controls')
+        print('PASS rejected unguarded-write, compute-blind, freq-clobber, and failing-probe text controls')
+    print(f'PASS gpu-bm: {len(CASES)} setup cases, 2 executed mutations, 4 text controls')
 
 
 if __name__ == '__main__':

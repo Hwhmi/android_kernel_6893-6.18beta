@@ -84,7 +84,6 @@ mddp	mddp.ko	ddk	yes	vendor_dlkm	mddp
 mdp_drv_mt6789	mdp_drv_mt6789.ko	ddk	yes	vendor_dlkm	mdp_drv_mt6789
 mediatek-cpufreq-hw	mediatek-cpufreq-hw.ko	in-tree	yes	vendor_dlkm	-
 mediatek_drm	mediatek_drm.ko	ddk	yes	vendor_dlkm,recovery	mediatek_drm_v2
-mindone_ufs_screen	mindone_ufs_screen.ko	ddk	yes	vendor_dlkm	mindone_ufs_screen
 mmc_hsq	mmc_hsq.ko	in-tree	yes	vendor_dlkm,recovery	-
 mmqos_common	mmqos_common.ko	ddk	yes	vendor_dlkm,recovery	mmqos_common
 mmqos_mt6789	mmqos_mt6789.ko	ddk	yes	vendor_dlkm,recovery	mmqos_mt6789

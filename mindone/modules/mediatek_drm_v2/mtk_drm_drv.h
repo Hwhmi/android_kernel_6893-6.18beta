@@ -310,8 +310,10 @@ extern struct platform_driver mtk_disp_cm_driver;
 extern struct platform_driver mtk_disp_spr_driver;
 extern struct lcm_fps_ctx_t lcm_fps_ctx[MAX_CRTC];
 extern struct platform_driver mtk_disp_merge_driver;
+#if IS_ENABLED(CONFIG_DRM_MEDIATEK_DP)
 extern struct platform_driver mtk_dp_tx_driver;
 extern struct platform_driver mtk_dp_intf_driver;
+#endif
 extern struct platform_driver mtk_disp_y2r_driver;
 extern struct platform_driver mtk_disp_dlo_async_driver;
 extern struct platform_driver mtk_disp_dli_async_driver;

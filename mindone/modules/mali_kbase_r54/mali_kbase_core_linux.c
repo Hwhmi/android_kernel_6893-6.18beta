@@ -238,6 +238,7 @@ static int mtk_bandwith_resource_init(struct kbase_device *kbdev)
 	kbdev->v1->version = 1;
 	kbdev->job_status_addr.phyaddr = rec_phys_addr;
 	MTKGPUQoS_setup(kbdev->v1, kbdev->job_status_addr.phyaddr, rec_size);
+	MTKGPUQoS_ddr_bw_init(kbdev->dev);
 #endif
 	return err;
 }
@@ -5831,6 +5832,9 @@ static void kbase_platform_device_remove(struct platform_device *pdev)
 	if (!kbdev)
 		return;
 
+#if IS_ENABLED(CONFIG_MALI_MTK_GPU_BM_2)
+	MTKGPUQoS_ddr_bw_term();
+#endif
 	kbase_device_term(kbdev);
 	dev_set_drvdata(kbdev->dev, NULL);
 	kbase_device_free(kbdev);

@@ -80,6 +80,21 @@ built-in drivers, Google's permitted external imports and, on 6.18, the export
 flag table (`__kflagstab`): a protected core export must not be imported by an
 unsigned module. See [docs/BUILD.md](docs/BUILD.md).
 
+### GitHub Actions CI and verifiable kernel releases
+
+Every push and pull request runs `.github/workflows/lint.yml` on GitHub-hosted `ubuntu-24.04`
+runners (source hygiene, binary/path checks, module inventory verification, GKI pin checks,
+and the C/Python host test suite).
+
+Kernel release bundles are built directly on GitHub-hosted `ubuntu-24.04` runners by
+`.github/workflows/release.yml` using Kleaf DDK over Google's pinned r15 GKI prebuilt
+(`CI 16990439`). The workflow checks vermagic, load-list completeness, protected GKI module
+signatures, and compiled thermal DT contracts (`thermal-dt-check.py`), writes `SHA256SUMS`
+and `build-manifest.json`, and attaches SLSA build provenance attestations
+(`gh attestation verify mindone-kernel-*.tar.gz --repo iasnezhkov/android_kernel_ikko_mindone`).
+Unreleased commits accumulate automatically in the rolling draft queue
+(`.github/workflows/release-queue.yml`) until a release candidate is cut and tested on device.
+
 ### Install and restore
 
 Integrate the exact prebuilt `Image.gz`, Google's `system_dlkm` modules of the same

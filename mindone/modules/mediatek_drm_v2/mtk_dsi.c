@@ -367,6 +367,10 @@ static struct mtk_drm_property mtk_connector_property[CONNECTOR_PROP_MAX] = {
 
 struct phy;
 unsigned int line_back_to_LP = 1;
+#if !IS_ENABLED(CONFIG_MTK_DISP_BDG)
+static const unsigned int bdg_rxtx_ratio = 100;
+static const unsigned int bdg_rx_v12 = RX_V12;
+#endif
 
 unsigned int data_phy_cycle;
 struct mtk_dsi;
@@ -4167,15 +4171,16 @@ static void mtk_dsi_encoder_disable(struct drm_encoder *encoder)
 void mtk_output_bdg_enable(struct mtk_dsi *dsi,
 	int force_lcm_update)
 {
+#if IS_ENABLED(CONFIG_MTK_DISP_BDG)
 	if (need_6382_init) {
 		bdg_common_init(DISP_BDG_DSI0, dsi, NULL);
 		if (dsi->bdg_mipi_hopping_sta)
 			bdg_mipi_clk_change(DISP_BDG_DSI0, dsi, NULL);
 		mipi_dsi_rx_mac_init(DISP_BDG_DSI0, dsi, NULL);
 
-		/* open dsi eint */
 		atomic_set(&bdg_eint_wakeup, 1);
 	}
+#endif
 }
 
 static void mtk_dsi_encoder_enable(struct drm_encoder *encoder)
@@ -9973,12 +9978,14 @@ static int mtk_dsi_probe(struct platform_device *pdev)
 		}
 	}
 
+#if IS_ENABLED(CONFIG_MTK_DISP_BDG)
 	if (is_bdg_supported()) {
 		if ((dsi->mode_flags & MIPI_DSI_MODE_VIDEO) == 0) {
 			bdg_rxtx_ratio = 300;
 			line_back_to_LP = 6;
 		}
 	}
+#endif
 	dsi->engine_clk = devm_clk_get(dev, "engine");
 	if (IS_ERR(dsi->engine_clk)) {
 		ret = PTR_ERR(dsi->engine_clk);

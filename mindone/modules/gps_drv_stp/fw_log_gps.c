@@ -96,6 +96,7 @@ long fw_log_gps_compat_ioctl(struct file *filp, unsigned int cmd, unsigned long 
 static int fw_log_open(struct inode *inode, struct file *file)
 {
 	pr_info("%s: gps major %d minor %d (pid %d)\n", __func__, imajor(inode), iminor(inode), current->pid);
+	connsys_log_reader_get();
 	return 0;
 }
 
@@ -106,6 +107,7 @@ static int fw_log_open(struct inode *inode, struct file *file)
 static int fw_log_close(struct inode *inode, struct file *file)
 {
 	pr_info("%s: gps major %d minor %d (pid %d)\n", __func__, imajor(inode), iminor(inode), current->pid);
+	connsys_log_reader_put();
 	return 0;
 }
 

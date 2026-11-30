@@ -682,24 +682,6 @@
 		nvmem-cell-names = "lkginfo";
 	};
 
-	topckgen_clk: syscon@10000000 {
-		compatible = "mediatek,mt6789-topckgen", "syscon";
-		reg = <0x00 0x10000000 0x00 0x1000>;
-		#clock-cells = <0x01>;
-	};
-
-	infracfg_ao_clk: syscon@10001000 {
-		compatible = "mediatek,mt6789-infracfg_ao", "syscon", "simple-mfd";
-		reg = <0x00 0x10001000 0x00 0x1000>;
-		#clock-cells = <0x01>;
-
-		infracfg_rst: reset-controller {
-			compatible = "ti,syscon-reset";
-			#reset-cells = <0x01>;
-			ti,reset-bits = <0x120 0x00 0x124 0x00 0x00 0x00 0x1c 0x130 0x0f 0x134 0x0f 0x00 0x00 0x1c 0x140 0x07 0x144 0x07 0x00 0x00 0x1c 0x150 0x15 0x154 0x15 0x00 0x00 0x1c>;
-		};
-	};
-
 	scpsys: syscon@10006000 {
 		compatible = "mediatek,mt6789-scpsys", "syscon", "simple-mfd";
 		reg = <0x00 0x10006000 0x00 0x1000>;
@@ -822,6 +804,24 @@
 				mediatek,infracfg = <&infracfg_ao_clk>;
 				#power-domain-cells = <0x00>;
 			};
+		};
+	};
+
+	topckgen_clk: syscon@10000000 {
+		compatible = "mediatek,mt6789-topckgen", "syscon";
+		reg = <0x00 0x10000000 0x00 0x1000>;
+		#clock-cells = <0x01>;
+	};
+
+	infracfg_ao_clk: syscon@10001000 {
+		compatible = "mediatek,mt6789-infracfg_ao", "syscon", "simple-mfd";
+		reg = <0x00 0x10001000 0x00 0x1000>;
+		#clock-cells = <0x01>;
+
+		infracfg_rst: reset-controller {
+			compatible = "ti,syscon-reset";
+			#reset-cells = <0x01>;
+			ti,reset-bits = <0x120 0x00 0x124 0x00 0x00 0x00 0x1c 0x130 0x0f 0x134 0x0f 0x00 0x00 0x1c 0x140 0x07 0x144 0x07 0x00 0x00 0x1c 0x150 0x15 0x154 0x15 0x00 0x00 0x1c>;
 		};
 	};
 
@@ -1491,16 +1491,6 @@
 		oc-limit-freq-lv2 = <0xdbba0 0xdbba0 0x13d620>;
 		soc-max-level = <0x01>;
 		soc-limit-freq-lv1 = <0x7fffffff 0x7fffffff 0x7fffffff>;
-	};
-
-	gpu_power_throttling: gpu-power-throttling {
-		compatible = "mediatek,gpu-power-throttling";
-		lbat-max-level = <0x03>;
-		lbat-limit-freq = <0x7fffffff 0x76688 0x76688>;
-		oc-max-level = <0x02>;
-		oc-limit-freq = <0x76688 0x76688>;
-		soc-max-level = <0x01>;
-		soc-limit-freq = <0x7fffffff>;
 	};
 
 	md_power_throttling: md_power_throttling {

@@ -3035,7 +3035,9 @@ static void process_dbg_opt(const char *opt)
 			if (!comp)
 				continue;
 
+#if IS_ENABLED(CONFIG_DRM_MEDIATEK_DP)
 			mtk_dp_intf_dump(comp);
+#endif
 		}
 	} else if (strncmp(opt, "arr4_enable", 11) == 0) {
 		struct mtk_ddp_comp *comp;

@@ -3327,6 +3327,7 @@ static void __gpufreq_init_acp(void)
 
 static struct thermal_cooling_device *g_cooling_dev;
 static unsigned long g_cooling_state;
+static unsigned int g_cooling_load = 100;
 
 static int __gpufreq_cooling_get_max_state(struct thermal_cooling_device *cdev,
 	unsigned long *state)
@@ -3359,6 +3360,9 @@ static int __gpufreq_cooling_set_cur_state(struct thermal_cooling_device *cdev,
 	if (opp_num < 1 || state >= (unsigned long)opp_num)
 		return GPUFREQ_EINVAL;
 
+	if (READ_ONCE(g_cooling_state) == state)
+		return GPUFREQ_SUCCESS;
+
 	if (state)
 		ceiling = __gpufreq_get_fgpu_by_idx((int)state);
 
@@ -3373,10 +3377,73 @@ static int __gpufreq_cooling_set_cur_state(struct thermal_cooling_device *cdev,
 	return GPUFREQ_SUCCESS;
 }
 
+static int __gpufreq_cooling_get_requested_power(struct thermal_cooling_device *cdev,
+	u32 *power)
+{
+	unsigned int load = 100;
+
+	if (!__gpufreq_get_power_state()) {
+		WRITE_ONCE(g_cooling_load, 100);
+		*power = 0;
+		return GPUFREQ_SUCCESS;
+	}
+
+	if (mtk_get_gpu_loading(&load)) {
+		if (load > 100U)
+			load = 100U;
+	} else {
+		load = 100U;
+	}
+
+	WRITE_ONCE(g_cooling_load, load);
+	*power = (__gpufreq_get_cur_pgpu() * load) / 100U;
+	return GPUFREQ_SUCCESS;
+}
+
+static int __gpufreq_cooling_state2power(struct thermal_cooling_device *cdev,
+	unsigned long state, u32 *power)
+{
+	int opp_num = __gpufreq_get_opp_num_gpu();
+
+	if (opp_num < 1 || state >= (unsigned long)opp_num)
+		return GPUFREQ_EINVAL;
+
+	*power = __gpufreq_get_pgpu_by_idx((int)state);
+	return GPUFREQ_SUCCESS;
+}
+
+static int __gpufreq_cooling_power2state(struct thermal_cooling_device *cdev,
+	u32 power, unsigned long *state)
+{
+	int opp_num = __gpufreq_get_opp_num_gpu();
+	unsigned int load;
+	u32 norm_power;
+	int i;
+
+	if (opp_num < 1)
+		return GPUFREQ_EINVAL;
+
+	load = READ_ONCE(g_cooling_load);
+	if (!load)
+		load = 1U;
+	norm_power = (power >= UINT_MAX / 100U) ? UINT_MAX : (power * 100U) / load;
+
+	for (i = 0; i < opp_num - 1; i++) {
+		if (__gpufreq_get_pgpu_by_idx(i) <= norm_power)
+			break;
+	}
+
+	*state = (unsigned long)i;
+	return GPUFREQ_SUCCESS;
+}
+
 static const struct thermal_cooling_device_ops g_cooling_ops = {
 	.get_max_state = __gpufreq_cooling_get_max_state,
 	.get_cur_state = __gpufreq_cooling_get_cur_state,
 	.set_cur_state = __gpufreq_cooling_set_cur_state,
+	.get_requested_power = __gpufreq_cooling_get_requested_power,
+	.state2power = __gpufreq_cooling_state2power,
+	.power2state = __gpufreq_cooling_power2state,
 };
 
 static void __gpufreq_init_cooling(struct platform_device *pdev)
@@ -3385,6 +3452,7 @@ static void __gpufreq_init_cooling(struct platform_device *pdev)
 	int ret = GPUFREQ_SUCCESS;
 
 	WRITE_ONCE(g_cooling_state, 0);
+	WRITE_ONCE(g_cooling_load, 100);
 
 	ret = gpufreq_set_limit(TARGET_DEFAULT, LIMIT_THERMAL_AP, 0, GPUPPM_KEEP_IDX);
 	if (unlikely(ret)) {

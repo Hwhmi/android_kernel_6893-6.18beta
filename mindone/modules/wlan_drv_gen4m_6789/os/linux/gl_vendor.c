@@ -134,6 +134,11 @@ const struct nla_policy nla_parse_wifi_multista[
 	[MULTISTA_ATTRIBUTE_USE_CASE] = {.type = NLA_U32},
 };
 
+const struct nla_policy nla_parse_wifi_dtim[
+		WIFI_ATTRIBUTE_DTIM_MAX + 1] = {
+	[WIFI_ATTRIBUTE_DTIM_MULTIPLIER] = {.type = NLA_U32},
+};
+
 const struct nla_policy nla_parse_wifi_rssi_monitor[
 		WIFI_ATTRIBUTE_RSSI_MONITOR_ATTRIBUTE_MAX + 1] = {
 	[WIFI_ATTRIBUTE_RSSI_MONITOR_MAX_RSSI] = {.type = NLA_U32},
@@ -2261,6 +2266,54 @@ int mtk_cfg80211_vendor_set_multista_use_case(
 #endif
 
 	return u4Status;
+}
+
+int mtk_cfg80211_vendor_set_dtim_config(struct wiphy *wiphy,
+		struct wireless_dev *wdev, const void *data, int data_len)
+{
+	struct GLUE_INFO *prGlueInfo;
+	const struct nlattr *attr;
+	int rem;
+	uint32_t u4Multiplier = 0;
+	u_int8_t fgSeen = FALSE;
+
+	ASSERT(wiphy);
+	ASSERT(wdev);
+	if (!data || data_len <= 0)
+		return -EINVAL;
+
+	WIPHY_PRIV(wiphy, prGlueInfo);
+	if (!prGlueInfo || !prGlueInfo->prAdapter)
+		return -EFAULT;
+
+	if (prGlueInfo->u4ReadyFlag == 0) {
+		DBGLOG(REQ, WARN, "driver is not ready\n");
+		return -EFAULT;
+	}
+
+	nla_for_each_attr(attr, (const struct nlattr *)data, data_len, rem) {
+		if (nla_type(attr) == WIFI_ATTRIBUTE_DTIM_MULTIPLIER) {
+			if (fgSeen || nla_len(attr) != sizeof(uint32_t))
+				return -EINVAL;
+			u4Multiplier = nla_get_u32(attr);
+			fgSeen = TRUE;
+		}
+	}
+	if (rem != 0 || !fgSeen)
+		return -EINVAL;
+
+	if (u4Multiplier > 255)
+		u4Multiplier = 255;
+
+	prGlueInfo->prAdapter->rWifiVar.ucHostMaxMdtim = (uint8_t)u4Multiplier;
+	DBGLOG(REQ, INFO,
+	       "host max suspend DTIM multiplier %u (suspend=%u)\n",
+	       u4Multiplier, prGlueInfo->fgIsInSuspendMode);
+
+	if (prGlueInfo->fgIsInSuspendMode && wdev->netdev)
+		wlanNotifyFwSuspend(prGlueInfo, wdev->netdev, TRUE);
+
+	return 0;
 }
 
 int mtk_cfg80211_vendor_get_preferred_freq_list(struct wiphy

@@ -67,7 +67,9 @@ int mtk_dump_reg(struct mtk_ddp_comp *comp)
 		mtk_dsi_dump(comp);
 		break;
 	case DDP_COMPONENT_DP_INTF0:
+#if IS_ENABLED(CONFIG_DRM_MEDIATEK_DP)
 		mtk_dp_intf_dump(comp);
+#endif
 		break;
 
 	case DDP_COMPONENT_TDSHP0:
@@ -189,7 +191,9 @@ int mtk_dump_analysis(struct mtk_ddp_comp *comp)
 		mtk_dsi_analysis(comp);
 		break;
 	case DDP_COMPONENT_DP_INTF0:
+#if IS_ENABLED(CONFIG_DRM_MEDIATEK_DP)
 		mtk_dp_intf_analysis(comp);
+#endif
 		break;
 	case DDP_COMPONENT_POSTMASK0:
 	case DDP_COMPONENT_POSTMASK1:

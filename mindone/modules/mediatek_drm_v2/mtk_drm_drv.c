@@ -7341,7 +7341,9 @@ static struct platform_driver *const mtk_drm_drivers[] = {
 	&mtk_disp_rsz_driver,
 	&mtk_mipi_tx_driver,
 	&mtk_dsi_driver,
+#if IS_ENABLED(CONFIG_DRM_MEDIATEK_DP)
 	&mtk_dp_intf_driver,
+#endif
 #ifdef CONFIG_DRM_MEDIATEK_HDMI
 	&mtk_dpi_driver,
 	&mtk_lvds_driver,
@@ -7350,7 +7352,9 @@ static struct platform_driver *const mtk_drm_drivers[] = {
 	&mtk_disp_cm_driver,
 	&mtk_disp_spr_driver,
 	&mtk_disp_dsc_driver,
+#if IS_ENABLED(CONFIG_DRM_MEDIATEK_DP)
 	&mtk_dp_tx_driver,
+#endif
 	&mtk_disp_y2r_driver,
 	&mtk_disp_inlinerotate_driver,
 	&mtk_disp_dlo_async_driver,

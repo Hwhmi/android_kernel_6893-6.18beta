@@ -14,6 +14,9 @@
 
 #include <mtk_gpufreq.h>
 #include <mtk_gpu_utility.h>
+#if IS_ENABLED(CONFIG_MALI_MTK_GPU_BM_2)
+#include <gpu_bm.h>
+#endif
 #include <platform/mtk_platform_common/mtk_platform_dvfs.h>
 
 #if IS_ENABLED(CONFIG_MALI_MIDGARD_DVFS) && \
@@ -281,6 +284,9 @@ void mtk_common_cal_gpu_utilization(unsigned int *pui32Loading,
 		current_util_compute = (100 * (diff->busy_cl[0]+diff->busy_cl[1])) /
 			delta_time;
 	}
+#if IS_ENABLED(CONFIG_MALI_MTK_GPU_BM_2)
+	MTKGPUQoS_mode(0);
+#endif
 #endif
 }
 
@@ -300,6 +306,9 @@ void MTKGPUFreq_change_notify(u32 clk_idx, u32 gpufreq)
 #endif
 	if (mtk_common_rate_change_notify_fp && !IS_ERR_OR_NULL(kbdev))
 		mtk_common_rate_change_notify_fp(kbdev, clk_idx, gpufreq);
+#if IS_ENABLED(CONFIG_MALI_MTK_GPU_BM_2)
+	MTKGPUQoS_mode(0);
+#endif
 }
 #endif
 #endif

@@ -50,6 +50,7 @@
 		mediatek,pwm3-bclk-sw-ctrl-offset = <0x04>;
 		mediatek,pwm-version = <0x02>;
 		pwmsrcclk = <0x2b>;
+		status = "disabled";
 	};
 
 	cq_dma@10212000 {

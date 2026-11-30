@@ -17,6 +17,10 @@ static int reset_all_writes[LVTS_CTRL_COUNT];
 static int dev_cmd_count[LVTS_CTRL_COUNT];
 static u32 dev_cmd_log[LVTS_CTRL_COUNT][64];
 static int model_udelay_total;
+static s64 model_ktime_ns;
+static size_t delayed_valid_off;
+static int delayed_valid_polls_left;
+static u32 delayed_valid_value;
 static u8 efuse_buf[52];
 static int cell_iter_idx;
 static struct clk model_clk;
@@ -142,15 +146,22 @@ void kfree(const void *ptr)
 	free((void *)ptr);
 }
 
+ktime_t ktime_get(void)
+{
+	return model_ktime_ns;
+}
+
 void udelay(unsigned long us)
 {
 	model_udelay_total += (int)us;
+	model_ktime_ns += (s64)us * 1000LL;
 }
 
 void usleep_range(unsigned long min, unsigned long max)
 {
 	(void)max;
 	model_udelay_total += (int)min;
+	model_ktime_ns += (s64)min * 1000LL;
 }
 
 struct clk *devm_clk_get_enabled(struct device *dev, const char *id)
@@ -311,6 +322,11 @@ u32 lvts_model_readl(const void __iomem *addr)
 		fprintf(stderr, "FAIL: out-of-range readl 0x%zx\n", off);
 		abort();
 	}
+	if (delayed_valid_polls_left > 0 && off == delayed_valid_off) {
+		delayed_valid_polls_left--;
+		if (delayed_valid_polls_left == 0)
+			mmio_regs[off / 4] = delayed_valid_value;
+	}
 	return mmio_regs[off / 4];
 }
 
@@ -393,6 +409,10 @@ static void reset_model(void)
 	memset(zones, 0, sizeof(zones));
 	zone_count = 0;
 	model_udelay_total = 0;
+	model_ktime_ns = 1000000000LL;
+	delayed_valid_off = 0;
+	delayed_valid_polls_left = 0;
+	delayed_valid_value = 0;
 	registered_irq_fn = NULL;
 	registered_irq_data = NULL;
 	force_rck_timeout = 0;
@@ -685,6 +705,156 @@ static int case_irq_and_suspend_resume(void)
 	return 0;
 }
 
+static int case_transient_invalid_and_stale_expiry(void)
+{
+	struct platform_driver *drv = lvts_test_driver();
+	struct platform_device pdev = { 0 };
+	struct device_node np = { 0 };
+	struct thermal_zone_device *tz1;
+	int c, s, temp = 0;
+
+	reset_model();
+	put_u32(efuse_buf, 0, 60U << 24);
+	for (c = 1; c <= 7; c++)
+		put_u32(efuse_buf, (size_t)c, 35000U | (35000U << 16));
+	for (c = 0; c < 4; c++) {
+		put_u32(efuse_buf, (size_t)(8 + c), 2750U);
+		for (s = 0; s < 4; s++)
+			rck_samples[c][s] = 2760;
+	}
+
+	pdev.dev.of_node = &np;
+	pdev.dev.match_data = find_mt6789_data(drv);
+	CHECK(drv->probe(&pdev) == 0, "probe failed");
+
+	tz1 = find_zone(1);
+	mmio_regs[0x90 / 4] = 0;
+	CHECK(tz1->ops->get_temp(tz1, &temp) == -EAGAIN,
+	      "uninitialized sensor must return -EAGAIN");
+
+	mmio_regs[0x90 / 4] = 15000;
+	delayed_valid_off = 0x90;
+	delayed_valid_polls_left = 15;
+	delayed_valid_value = BIT(16) | 15000U;
+	CHECK(tz1->ops->get_temp(tz1, &temp) == 0,
+	      "sensor settling in 3ms must succeed within 10ms timeout");
+	CHECK(temp == expected_temp(60, 15000), "delayed valid temperature mismatch");
+
+	mmio_regs[0x90 / 4] = 0;
+	model_ktime_ns += 2000LL * 1000000LL;
+	temp = 0;
+	CHECK(tz1->ops->get_temp(tz1, &temp) == 0,
+	      "transient invalid within stale bound must return cached temp");
+	CHECK(temp == expected_temp(60, 15000), "cached temp mismatch on transient invalid");
+
+	model_ktime_ns += 4000LL * 1000000LL;
+	CHECK(tz1->ops->get_temp(tz1, &temp) == -EAGAIN,
+	      "wedged sensor beyond LVTS_STALE_MAX_MS must return -EAGAIN");
+
+	mmio_regs[0x90 / 4] = BIT(16) | 14800U;
+	CHECK(tz1->ops->get_temp(tz1, &temp) == 0, "fresh valid read after recovery failed");
+	CHECK(temp == expected_temp(60, 14800), "recovered temp mismatch");
+
+	CHECK(drv->driver.pm->suspend_noirq(&pdev.dev) == 0, "suspend failed");
+	CHECK(drv->driver.pm->resume_noirq(&pdev.dev) == 0, "resume failed");
+	mmio_regs[0x90 / 4] = 0;
+	model_ktime_ns += 100LL * 1000000LL;
+	CHECK(tz1->ops->get_temp(tz1, &temp) == -EAGAIN,
+	      "post-resume uninitialized sensor must not return pre-suspend cache");
+
+	run_devm_teardown();
+	free_all_allocs();
+	printf("PASS transient-invalid-and-stale-expiry\n");
+	return 0;
+}
+
+static int case_multi_sensor_trips_tightest(void)
+{
+	struct platform_driver *drv = lvts_test_driver();
+	struct platform_device pdev = { 0 };
+	struct device_node np = { 0 };
+	struct thermal_zone_device *tz1, *tz2, *tz3, *tz4, *tz_gpu1, *tz_soc1, *tz_soc2;
+	int c, s;
+	u32 monint;
+
+	reset_model();
+	put_u32(efuse_buf, 0, 58U << 24);
+	for (c = 1; c <= 7; c++)
+		put_u32(efuse_buf, (size_t)c, 35000U | (35000U << 16));
+	for (c = 0; c < 4; c++) {
+		put_u32(efuse_buf, (size_t)(8 + c), 2750U);
+		for (s = 0; s < 4; s++)
+			rck_samples[c][s] = 2760;
+	}
+
+	pdev.dev.of_node = &np;
+	pdev.dev.match_data = find_mt6789_data(drv);
+	CHECK(drv->probe(&pdev) == 0, "probe failed");
+
+	tz1 = find_zone(1);
+	tz2 = find_zone(2);
+	tz3 = find_zone(3);
+	tz4 = find_zone(4);
+	CHECK(tz1 && tz2 && tz3 && tz4, "missing ctrl0 zones");
+
+	CHECK(tz1->ops->set_trips(tz1, -INT_MAX, 85000) == 0, "tz1 set_trips failed");
+	CHECK(tz2->ops->set_trips(tz2, -INT_MAX, 85000) == 0, "tz2 set_trips failed");
+	CHECK(tz3->ops->set_trips(tz3, -INT_MAX, 85000) == 0, "tz3 set_trips failed");
+	CHECK(tz4->ops->set_trips(tz4, -INT_MAX, 85000) == 0, "tz4 set_trips failed");
+	CHECK(mmio_regs[0x30 / 4] == (u32)expected_raw(58, 85000),
+	      "ctrl0 OFFSETH mismatch at 85C");
+	monint = mmio_regs[0x0C / 4];
+	CHECK((monint & (BIT(3) | BIT(8) | BIT(13) | BIT(25))) ==
+	      (BIT(3) | BIT(8) | BIT(13) | BIT(25)),
+	      "all 4 ctrl0 sensors must have HIGH_INTEN enabled at 85C");
+	CHECK((monint & (BIT(2) | BIT(7) | BIT(12) | BIT(24))) == 0,
+	      "no ctrl0 sensor should have LOW_INTEN at -INT_MAX");
+
+	CHECK(tz2->ops->set_trips(tz2, 80000, 105000) == 0, "tz2 passive window failed");
+	CHECK(mmio_regs[0x30 / 4] == (u32)expected_raw(58, 85000),
+	      "hot sensor must not loosen shared OFFSETH above cool siblings");
+	CHECK(mmio_regs[0x34 / 4] == (u32)expected_raw(58, 80000),
+	      "shared OFFSETL must track active low trip 80C");
+	monint = mmio_regs[0x0C / 4];
+	CHECK((monint & (BIT(3) | BIT(8) | BIT(13) | BIT(25))) ==
+	      (BIT(3) | BIT(13) | BIT(25)),
+	      "cool siblings must keep HIGH_INTEN while hot tz2 high is masked");
+	CHECK((monint & (BIT(2) | BIT(7) | BIT(12) | BIT(24))) == BIT(7),
+	      "only hot tz2 must have LOW_INTEN enabled");
+
+	CHECK(tz1->ops->set_trips(tz1, 80000, 105000) == 0, "tz1 105C failed");
+	CHECK(tz3->ops->set_trips(tz3, 80000, 105000) == 0, "tz3 105C failed");
+	CHECK(tz4->ops->set_trips(tz4, 80000, 105000) == 0, "tz4 105C failed");
+	CHECK(mmio_regs[0x30 / 4] == (u32)expected_raw(58, 105000),
+	      "OFFSETH must advance to 105C once all siblings cross passive trip");
+	monint = mmio_regs[0x0C / 4];
+	CHECK((monint & (BIT(3) | BIT(8) | BIT(13) | BIT(25))) ==
+	      (BIT(3) | BIT(8) | BIT(13) | BIT(25)),
+	      "all 4 sensors must re-enable HIGH_INTEN at 105C");
+	CHECK((monint & (BIT(2) | BIT(7) | BIT(12) | BIT(24))) ==
+	      (BIT(2) | BIT(7) | BIT(12) | BIT(24)),
+	      "all 4 sensors must enable LOW_INTEN at 80C");
+
+	tz_gpu1 = find_zone(10);
+	tz_soc1 = find_zone(11);
+	tz_soc2 = find_zone(12);
+	CHECK(tz_gpu1 && tz_soc1 && tz_soc2, "missing ctrl2 zones");
+	CHECK(find_zone(9)->ops->set_trips(find_zone(9), -INT_MAX, 85000) == 0, "gpu2 trips failed");
+	CHECK(tz_gpu1->ops->set_trips(tz_gpu1, -INT_MAX, 85000) == 0, "gpu1 trips failed");
+	CHECK(tz_soc1->ops->set_trips(tz_soc1, -INT_MAX, INT_MAX) == 0, "soc1 trips failed");
+	CHECK(tz_soc2->ops->set_trips(tz_soc2, -INT_MAX, INT_MAX) == 0, "soc2 trips failed");
+	CHECK(mmio_regs[(0x200 + 0x30) / 4] == (u32)expected_raw(58, 85000),
+	      "unconstrained soc1/soc2 must not clobber gpu 85C OFFSETH");
+	monint = mmio_regs[(0x200 + 0x0C) / 4];
+	CHECK((monint & (BIT(3) | BIT(8) | BIT(13) | BIT(25))) == (BIT(3) | BIT(8)),
+	      "gpu2/gpu1 must keep HIGH_INTEN enabled while soc1/soc2 stay masked");
+
+	run_devm_teardown();
+	free_all_allocs();
+	printf("PASS multi-sensor-trips-tightest\n");
+	return 0;
+}
+
 int main(int argc, char **argv)
 {
 	if (argc != 2)
@@ -695,5 +865,9 @@ int main(int argc, char **argv)
 		return case_fake_efuse_and_trips();
 	if (strcmp(argv[1], "irq-and-suspend-resume") == 0)
 		return case_irq_and_suspend_resume();
+	if (strcmp(argv[1], "transient-invalid-and-stale-expiry") == 0)
+		return case_transient_invalid_and_stale_expiry();
+	if (strcmp(argv[1], "multi-sensor-trips-tightest") == 0)
+		return case_multi_sensor_trips_tightest();
 	return 2;
 }

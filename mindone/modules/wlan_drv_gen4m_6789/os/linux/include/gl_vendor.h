@@ -177,6 +177,7 @@ enum WIFI_SUB_COMMAND {
 	WIFI_SUBCMD_SET_MULTISTA_PRIMARY_CONNECTION,		/* 0x000d */
 	WIFI_SUBCMD_SET_MULTISTA_USE_CASE,			/* 0x000e */
 	WIFI_SUBCMD_SET_SCAN_PARAM,				/* 0x000f */
+	WIFI_SUBCMD_SET_DTIM_CONFIG = 0x101E,
 };
 
 enum RTT_SUB_COMMAND {
@@ -273,6 +274,12 @@ enum MULTISTA_ATTRIBUTE {
 	MULTISTA_ATTRIBUTE_USE_CASE,
 	/* Add more attributes here */
 	MULTISTA_ATTRIBUTE_MAX
+};
+
+enum WIFI_DTIM_ATTRIBUTE {
+	WIFI_ATTRIBUTE_DTIM_INVALID = 0,
+	WIFI_ATTRIBUTE_DTIM_MULTIPLIER = 0x46,
+	WIFI_ATTRIBUTE_DTIM_MAX = WIFI_ATTRIBUTE_DTIM_MULTIPLIER
 };
 
 enum LOGGER_ATTRIBUTE {
@@ -495,6 +502,8 @@ extern const struct nla_policy mtk_scan_param_policy[
 		WIFI_ATTR_SCAN_MAX + 1];
 extern const struct nla_policy nla_parse_wifi_multista[
 		MULTISTA_ATTRIBUTE_MAX + 1];
+extern const struct nla_policy nla_parse_wifi_dtim[
+		WIFI_ATTRIBUTE_DTIM_MAX + 1];
 extern const struct nla_policy nla_parse_wifi_rssi_monitor[
 		WIFI_ATTRIBUTE_RSSI_MONITOR_ATTRIBUTE_MAX + 1];
 extern const struct nla_policy nla_parse_wifi_attribute[
@@ -1186,6 +1195,10 @@ int mtk_cfg80211_vendor_set_multista_primary_connection(
 	const void *data, int data_len);
 
 int mtk_cfg80211_vendor_set_multista_use_case(
+		struct wiphy *wiphy, struct wireless_dev *wdev,
+		const void *data, int data_len);
+
+int mtk_cfg80211_vendor_set_dtim_config(
 		struct wiphy *wiphy, struct wireless_dev *wdev,
 		const void *data, int data_len);
 

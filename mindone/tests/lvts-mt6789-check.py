@@ -10,7 +10,8 @@ import tempfile
 CHECK = 'lvts-mt6789'
 COPY = 'mindone/modules/mtk_lvts_thermal_ack/lvts_thermal.c'
 HARNESS = Path(__file__).resolve().parent / CHECK
-CASES = ('cold-boot-and-rck', 'fake-efuse-and-trips', 'irq-and-suspend-resume')
+CASES = ('cold-boot-and-rck', 'fake-efuse-and-trips', 'irq-and-suspend-resume',
+         'transient-invalid-and-stale-expiry', 'multi-sensor-trips-tightest')
 FLAGS = ['cc', '-std=gnu11', '-g', '-Wall', '-Wextra', '-Werror', '-Wno-unused-function', '-Wno-unused-parameter',
          '-Wno-unused-variable', '-Wno-unused-but-set-variable', '-Wno-sign-compare', '-Wno-missing-field-initializers',
          '-Wno-unused-const-variable', '-Wno-gnu-statement-expression-from-macro-expansion',
@@ -109,6 +110,24 @@ def main():
             ('drop-devm-hw-stop',
              'ret = devm_add_action_or_reset(dev, lvts_domain_hw_stop, lvts_td);',
              'ret = 0;'),
+            ('revert-msr-timeout-1500',
+             '#define LVTS_MSR_READ_TIMEOUT_US\t10000',
+             '#define LVTS_MSR_READ_TIMEOUT_US\t1500'),
+            ('drop-stale-expiry-bound',
+             'ktime_ms_delta(now, lvts_sensor->last_valid_time) <= LVTS_STALE_MAX_MS',
+             'true'),
+            ('drop-suspend-cache-invalidate',
+             'lvts_domain_invalidate_cache(lvts_td);',
+             '(void)lvts_td;'),
+            ('revert-tightest-high-to-max',
+             'if (lvts_ctrl->sensors[i].high_thresh < high)',
+             'if (lvts_ctrl->sensors[i].high_thresh > high)'),
+            ('revert-tightest-low-to-min',
+             'if (lvts_ctrl->sensors[i].low_thresh > low)',
+             'if (lvts_ctrl->sensors[i].low_thresh < low)'),
+            ('couple-low-and-high-irq-mask',
+             'if (lvts_ctrl->high_thresh != INT_MAX &&\n\t\t    lvts_ctrl->sensors[i].high_thresh == lvts_ctrl->high_thresh)',
+             'if (lvts_ctrl->high_thresh != INT_MAX && lvts_ctrl->sensors[i].low_thresh == lvts_ctrl->low_thresh && lvts_ctrl->sensors[i].high_thresh == lvts_ctrl->high_thresh)'),
         )
         for name, before, after in mutants:
             if source.count(before) != 1:

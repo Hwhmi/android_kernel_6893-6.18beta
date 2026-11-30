@@ -61,10 +61,14 @@ PROVIDER_STATICS = (
 COOLING_STATICS = (
     'static struct thermal_cooling_device *g_cooling_dev;',
     'static unsigned long g_cooling_state;',
+    'static unsigned int g_cooling_load = 100;',
 )
-PROVIDER_FUNCTIONS = ('__gpufreq_get_cur_idx_gpu', '__gpufreq_get_opp_num_gpu', '__gpufreq_get_fgpu_by_idx',
+PROVIDER_FUNCTIONS = ('__gpufreq_get_power_state', '__gpufreq_get_cur_idx_gpu', '__gpufreq_get_cur_pgpu',
+                      '__gpufreq_get_opp_num_gpu', '__gpufreq_get_fgpu_by_idx', '__gpufreq_get_pgpu_by_idx',
                       '__gpufreq_get_idx_by_fgpu', '__gpufreq_init_opp_table', '__gpufreq_cooling_get_max_state',
-                      '__gpufreq_cooling_get_cur_state', '__gpufreq_cooling_set_cur_state')
+                      '__gpufreq_cooling_get_cur_state', '__gpufreq_cooling_set_cur_state',
+                      '__gpufreq_cooling_get_requested_power', '__gpufreq_cooling_state2power',
+                      '__gpufreq_cooling_power2state')
 LIFECYCLE_FUNCTIONS = ('__gpufreq_init_cooling', '__gpufreq_term_cooling', '__gpufreq_pdrv_probe', '__gpufreq_pdrv_remove')
 WRAPPER_STATICS = (
     'static unsigned int g_dual_buck;',
@@ -81,7 +85,7 @@ WRAPPER_FUNCTIONS = ('gpufreq_validate_target', 'gpufreq_set_limit', 'gpufreq_co
                      'gpufreq_unregister_gpufreq_fp', 'gpufreq_unregister_gpuppm_fp')
 CASES = ('registration-mt6789', 'registration-mt6789t', 'table-shape', 'every-state', 'immediate-throttle', 'recovery',
          'out-of-range', 'composition', 'boost-floor', 'powered-off', 'limit-failure', 'probe-eb', 'probe-bringup',
-         'register-failure', 'reset-failure', 'rebind-reset', 'remove-order')
+         'register-failure', 'reset-failure', 'rebind-reset', 'noop-repeat', 'power-actor', 'remove-order')
 SET_LIMIT = '\tret = gpufreq_set_limit(TARGET_DEFAULT, LIMIT_THERMAL_AP, (int)ceiling, GPUPPM_KEEP_IDX);\n'
 RESET_LIMIT = '\tret = gpufreq_set_limit(TARGET_DEFAULT, LIMIT_THERMAL_AP, 0, GPUPPM_KEEP_IDX);\n'
 PROBE_CALL = '\tif (!g_gpueb_support)\n\t\t__gpufreq_init_cooling(pdev);\n\n'
@@ -90,13 +94,16 @@ CONTROLS = (
     ('state-plus-one', (('ceiling = __gpufreq_get_fgpu_by_idx((int)state);', 'ceiling = __gpufreq_get_fgpu_by_idx((int)state + 1);'),),
      'every-state', 'row() == (s ? (int)s : GPUPPM_DEFAULT_IDX)'),
     ('state-zero-frequency', (('\tif (state)\n\t\tceiling =', '\tif (1)\n\t\tceiling ='),),
-     'every-state', 'row() == (s ? (int)s : GPUPPM_DEFAULT_IDX)'),
+     'recovery', 'row() == GPUPPM_DEFAULT_IDX && limits().ceiling == 0 && limits().c_limiter == LIMIT_SEGMENT'),
     ('wrong-limiter', ((SET_LIMIT, SET_LIMIT.replace('LIMIT_THERMAL_AP', 'LIMIT_DEBUG')),),
      'every-state', 'row() == (s ? (int)s : GPUPPM_DEFAULT_IDX)'),
     ('max-state-off-by-one', (('*state = (unsigned long)(opp_num - 1);', '*state = (unsigned long)(opp_num);'),),
      'registration-mt6789', 'cdev.max_state == (unsigned long)(test_opp_num() - 1)'),
-    ('no-bound-check', (('if (opp_num < 1 || state >= (unsigned long)opp_num)', 'if (opp_num < 1)'),),
+    ('no-bound-check', (('if (opp_num < 1 || state >= (unsigned long)opp_num)\n\t\treturn GPUFREQ_EINVAL;\n\n\tif (READ_ONCE(g_cooling_state) == state)',
+                         'if (opp_num < 1)\n\t\treturn GPUFREQ_EINVAL;\n\n\tif (READ_ONCE(g_cooling_state) == state)'),),
      'out-of-range', 'set_state(cdev.max_state + 1) == -EINVAL'),
+    ('no-state-dedup', (('\tif (READ_ONCE(g_cooling_state) == state)\n\t\treturn GPUFREQ_SUCCESS;\n\n', ''),),
+     'noop-repeat', 'set_state(5) == 0'),
     ('record-on-failure', (('\t\treturn ret;\n\t}\n\n\tWRITE_ONCE(g_cooling_state, state);',
                             '\t\tWRITE_ONCE(g_cooling_state, state);\n\t\treturn ret;\n\t}\n\n\tWRITE_ONCE(g_cooling_state, state);'),),
      'limit-failure', 'get_state() == 3 && row() == 3'),
@@ -113,6 +120,16 @@ CONTROLS = (
                                                    '\tkfree(g_power_table);\n\tg_power_table = NULL;\n' + REMOVE_CALL + '\tif (g_apmixed_base) {')),
      'remove-order', 'position("cooling_unregister") < position("free_working_table")'),
     ('missing-unregister', ((REMOVE_CALL, ''),), 'remove-order', 'unregister_calls == 1'),
+    ('power-when-off', (('if (!__gpufreq_get_power_state()) {', 'if (0) {'),), 'power-actor', 'power == 0'),
+    ('ignore-gpu-load', (('*power = (__gpufreq_get_cur_pgpu() * load) / 100U;', '*power = __gpufreq_get_cur_pgpu();'),),
+     'power-actor', 'power == test_working_power(0) / 2'),
+    ('no-power2state-unscale', (('load = READ_ONCE(g_cooling_load);', 'load = 100U;'),),
+     'power-actor', 'cdev.ops->power2state(&cdev, power, &st) == 0 && st == 0'),
+    ('power2state-inverted', (('if (__gpufreq_get_pgpu_by_idx(i) <= norm_power)', 'if (__gpufreq_get_pgpu_by_idx(i) >= norm_power)'),),
+     'power-actor', 'st == s'),
+    ('state2power-no-bounds', (('if (opp_num < 1 || state >= (unsigned long)opp_num)\n\t\treturn GPUFREQ_EINVAL;\n\n\t*power = __gpufreq_get_pgpu_by_idx((int)state);',
+                                'if (opp_num < 1)\n\t\treturn GPUFREQ_EINVAL;\n\n\t*power = __gpufreq_get_pgpu_by_idx((int)state);'),),
+     'power-actor', 'cdev.ops->state2power(&cdev, cdev.max_state + 1, &power) == -EINVAL'),
 )
 
 
@@ -203,13 +220,19 @@ def bindings(tree, provider):
             raise ValueError('mtk_gpufreq_mt6789 no longer builds ' + path)
     if ':mtk_gpufreq_wrapper' not in gpufreq['deps'] or WRAPPER[len(MODULES):] not in target(build, 'mtk_gpufreq_wrapper')['srcs']:
         raise ValueError('mtk_gpufreq_wrapper no longer provides gpufreq_set_limit to the provider')
+    if ':mindone_batch_l0_5' not in gpufreq['deps'] or ':mtk_gpu_hal' not in target(build, 'mindone_batch_l0_5')['deps']:
+        raise ValueError('mtk_gpu_hal is no longer a Kleaf dependency of the provider')
     load = (tree / LOAD).read_text().split()
     if load.index('mtk_gpufreq_wrapper.ko') > load.index('mtk_gpufreq_mt6789.ko'):
         raise ValueError('the provider loads before the wrapper')
+    if load.index('mtk_gpu_hal.ko') > load.index('mtk_gpufreq_mt6789.ko'):
+        raise ValueError('the provider loads before mtk_gpu_hal')
     if '{ .compatible = "mediatek,gpufreq" },' not in provider:
         raise ValueError('the provider no longer binds mediatek,gpufreq')
     if not re.search(r'^#include <linux/thermal.h>$', provider, re.M) or 'CONFIG_THERMAL)\n#include <linux/thermal.h>' in provider:
         raise ValueError('linux/thermal.h is not an unconditional provider include')
+    if not re.search(r'^#include <mtk_gpu_utility.h>$', provider, re.M):
+        raise ValueError('mtk_gpu_utility.h is not an unconditional provider include')
     config = (tree / (INCLUDE + 'gpufreq_mt6789.h')).read_text()
     for name, value in PROVIDER_CONFIG.items():
         if not re.search(r'^#define ' + name + r'\s+\(' + value + r'\)\s*$', config, re.M):

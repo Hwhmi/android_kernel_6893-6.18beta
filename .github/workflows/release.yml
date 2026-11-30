@@ -25,6 +25,8 @@ on:
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 concurrency:
   group: kernel-release-${{ github.event.release.tag_name || inputs.tag || github.ref }}
@@ -59,6 +61,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: ${{ steps.meta.outputs.ref }}
+          fetch-depth: 0
           path: src
 
       - name: Read pinned GKI base metadata
@@ -87,7 +90,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update -q
-          sudo apt-get install -yq kmod zstd
+          sudo apt-get install -yq device-tree-compiler kmod zstd
           sudo curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o /usr/local/bin/repo
           sudo chmod 755 /usr/local/bin/repo
           repo version || true
@@ -287,6 +290,10 @@ jobs:
           cp -Lf bazel-bin/common/mindone/mindone/Module.symvers "$KIT/Module.symvers"
           cp -Lf bazel-bin/common/mindone/mindone_config/out_dir/.config "$KIT/kernel.config"
 
+          python3 -B common/mindone/tests/thermal-dt-check.py \
+            bazel-bin/common/mindone/mindone/mindone.dtb \
+            bazel-bin/common/mindone/mindone/mindone-overlay.dtbo
+
           SRC_COMMIT=$(git -C common rev-parse HEAD)
           KERNEL_RELEASE=$(sed -n 's/^kernel_release=//p' "$KIT/gki-info.txt")
           strings "$KIT/Image" | grep -Fq "Linux version $KERNEL_RELEASE"
@@ -364,6 +371,17 @@ jobs:
           echo "kernel_release=$KERNEL_RELEASE" >> "$GITHUB_OUTPUT"
           echo "source_commit=$SRC_COMMIT" >> "$GITHUB_OUTPUT"
 
+      - name: Generate SLSA build provenance attestations
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            ${{ runner.temp }}/release-assets/*.tar.gz
+            ${{ runner.temp }}/release-assets/Image.gz
+            ${{ runner.temp }}/release-assets/mindone.dtb
+            ${{ runner.temp }}/release-assets/dtbo.img
+            ${{ runner.temp }}/release-assets/build-manifest.json
+            ${{ runner.temp }}/release-assets/SHA256SUMS
+
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v7
         with:
@@ -390,7 +408,7 @@ jobs:
             --clobber \
             --repo "${{ github.repository }}"
 
-      - name: Create draft GitHub Release on manual dispatch
+      - name: Create or update draft GitHub Release on manual dispatch
         if: github.event_name == 'workflow_dispatch' && inputs.create_draft_release == true
         env:
           GH_TOKEN: ${{ github.token }}
@@ -403,16 +421,46 @@ jobs:
           GKI_BUILD_ID: ${{ steps.gki.outputs.build_id }}
         run: |
           set -euo pipefail
+          NOTES_FILE="$RUNNER_TEMP/kernel-release-notes.md"
+          {
+            printf '%s MindOne kernel %s\n\n' '#' "$TAG"
+            printf -- '- Base GKI: `%s` (CI `%s`, `%s`)\n' "$ACK_TAG" "$GKI_BUILD_ID" "$KREL"
+            printf -- '- Source commit: `%s`\n' "$SRC_COMMIT"
+            printf -- '- Built on GitHub Actions `ubuntu-24.04` via Kleaf DDK: %s/%s/actions/runs/%s\n' \
+              "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID"
+            printf -- '- Verify checksums: `sha256sum -c SHA256SUMS`\n'
+            printf -- '- Verify SLSA provenance: `gh attestation verify %s.tar.gz --repo %s`\n' \
+              "$KIT_NAME" "$GITHUB_REPOSITORY"
+          } > "$NOTES_FILE"
+          PREV_TAG="$(git -C ws/common describe --tags --abbrev=0 --exclude unreleased-queue 2>/dev/null || true)"
+          if [ -n "$PREV_TAG" ]; then
+            printf '\n%s Changes since `%s`\n\n' '##' "$PREV_TAG" >> "$NOTES_FILE"
+            git -C ws/common log --no-merges --pretty=format:'- %s (`%h`)' "${PREV_TAG}..HEAD" >> "$NOTES_FILE"
+            printf '\n' >> "$NOTES_FILE"
+          fi
           cd "$RUNNER_TEMP/release-assets"
-          gh release create "$TAG" \
-            "${KIT_NAME}.tar.gz" \
-            Image.gz \
-            mindone.dtb \
-            dtbo.img \
-            build-manifest.json \
-            SHA256SUMS \
-            --draft \
-            --target "$REF" \
-            --repo "${{ github.repository }}" \
-            --title "MindOne kernel ${TAG}" \
-            --notes "Built by Kleaf DDK on ${ACK_TAG} (GKI CI ${GKI_BUILD_ID}, ${KREL}) from commit ${SRC_COMMIT}. Verify assets with sha256sum -c SHA256SUMS."
+          if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "$TAG" \
+              "${KIT_NAME}.tar.gz" \
+              Image.gz \
+              mindone.dtb \
+              dtbo.img \
+              build-manifest.json \
+              SHA256SUMS \
+              --clobber \
+              --repo "${{ github.repository }}"
+            gh release edit "$TAG" --draft --notes-file "$NOTES_FILE" --repo "${{ github.repository }}"
+          else
+            gh release create "$TAG" \
+              "${KIT_NAME}.tar.gz" \
+              Image.gz \
+              mindone.dtb \
+              dtbo.img \
+              build-manifest.json \
+              SHA256SUMS \
+              --draft \
+              --target "$SRC_COMMIT" \
+              --repo "${{ github.repository }}" \
+              --title "MindOne kernel ${TAG}" \
+              --notes-file "$NOTES_FILE"
+          fi

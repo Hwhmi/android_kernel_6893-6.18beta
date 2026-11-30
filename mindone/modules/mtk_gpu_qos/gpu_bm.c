@@ -2,6 +2,10 @@
 /*
  * Copyright (c) 2023 MediaTek Inc.
  */
+#include <linux/atomic.h>
+#include <linux/device.h>
+#include <linux/interconnect.h>
+#include <linux/mutex.h>
 #include <linux/slab.h>
 #include <linux/fs.h>
 #include <linux/debugfs.h>
@@ -10,9 +14,13 @@
 #include <linux/io.h>
 #include <linux/kernel.h>
 #include <linux/module.h>
+#include <linux/workqueue.h>
 
 #if IS_ENABLED(CONFIG_MTK_QOS_FRAMEWORK)
 #include <mtk_qos_ipi.h>
+#endif
+#if IS_ENABLED(CONFIG_MTK_DVFSRC)
+#include <dvfsrc-exp.h>
 #endif
 #include <mt-plat/mtk_gpu_utility.h>
 #include <mtk_gpufreq.h>
@@ -20,10 +28,37 @@
 #include "gpu_bm.h"
 
 #define GPU_BW_LEGACY_NO_PRED_MODE (-1)
+#define GPU_DDR_BOOST_UTIL_PCT 50U
 
 struct v1_data *gpu_info_buf;
 static int gpu_bm_inited;
 static int g_mode;
+static atomic_t gpu_power_state = ATOMIC_INIT(0);
+static atomic_t gpu_bw_target = ATOMIC_INIT(0);
+static DEFINE_MUTEX(gpu_bw_lock);
+static struct icc_path *gpu_bw_path;
+static u32 gpu_bw_peak;
+static u32 gpu_bw_applied;
+
+static void gpu_bw_work_handler(struct work_struct *work)
+{
+	u32 target = (u32)atomic_read(&gpu_bw_target);
+
+	mutex_lock(&gpu_bw_lock);
+	if (gpu_bw_path && target != gpu_bw_applied) {
+		if (!icc_set_bw(gpu_bw_path, 0, target))
+			gpu_bw_applied = target;
+	}
+	mutex_unlock(&gpu_bw_lock);
+}
+
+static DECLARE_WORK(g_gpu_bw_work, gpu_bw_work_handler);
+
+static void gpu_ddr_bw_request(u32 bw)
+{
+	if ((u32)atomic_xchg(&gpu_bw_target, (int)bw) != bw)
+		schedule_work(&g_gpu_bw_work);
+}
 
 static void _mgq_proc_show_v1(struct seq_file *m)
 {
@@ -32,7 +67,7 @@ static void _mgq_proc_show_v1(struct seq_file *m)
 	seq_printf(m, "job: \t%d\n", gpu_info_buf->job);
 	seq_printf(m, "freq: \t%d\n", gpu_info_buf->freq);
 	seq_printf(m, "mode: \t%d\n", g_mode);
-
+	seq_printf(m, "ddr_bw: \t%u\n", (u32)atomic_read(&gpu_bw_target));
 }
 
 static int _mgq_proc_show(struct seq_file *m, void *v)
@@ -193,12 +228,21 @@ static int gpu_bm_opp_index(unsigned int *idx, unsigned int *min_idx,
 void MTKGPUQoS_mode(int seg_flag)
 {
 	unsigned int loading = 0, idx, min_idx, high_idx;
+	u32 want_bw = 0;
 
-	if (!gpu_info_buf)
+	if (gpu_bm_opp_index(&idx, &min_idx, &high_idx)) {
+		gpu_ddr_bw_request(0);
 		return;
+	}
 
 	mtk_get_gpu_loading(&loading);
-	if (gpu_bm_opp_index(&idx, &min_idx, &high_idx))
+
+	if (atomic_read(&gpu_power_state) && gpu_bw_peak &&
+	    idx <= high_idx && loading >= GPU_DDR_BOOST_UTIL_PCT)
+		want_bw = gpu_bw_peak;
+	gpu_ddr_bw_request(want_bw);
+
+	if (!gpu_info_buf)
 		return;
 
 	if (g_mode == GPU_BW_SPORT_MODE) {
@@ -248,15 +292,73 @@ static void bw_v1_gpu_power_change_notify(int power_on)
 {
 	static int ctx;
 
+	atomic_set(&gpu_power_state, power_on ? 1 : 0);
+
 	if (!power_on) {
-		ctx = gpu_info_buf->ctx;
-		gpu_info_buf->ctx = 0;
+		gpu_ddr_bw_request(0);
+		if (gpu_info_buf) {
+			ctx = gpu_info_buf->ctx;
+			gpu_info_buf->ctx = 0;
+		}
 		return;
 	}
 
-	gpu_info_buf->ctx = ctx;
+	if (gpu_info_buf)
+		gpu_info_buf->ctx = ctx;
 	MTKGPUQoS_mode(0);
 }
+
+void MTKGPUQoS_ddr_bw_init(struct device *dev)
+{
+	struct icc_path *path;
+	u32 peak = 0;
+
+	if (!dev || !dev->of_node)
+		return;
+
+	path = of_icc_get(dev, "gpu-perf-bw");
+	if (IS_ERR_OR_NULL(path)) {
+		pr_info("%s: gpu-perf-bw icc unavailable\n", __func__);
+		return;
+	}
+
+#if IS_ENABLED(CONFIG_MTK_DVFSRC)
+	peak = dvfsrc_get_required_opp_peak_bw(dev->of_node, 0);
+#endif
+	if (!peak) {
+		icc_put(path);
+		return;
+	}
+
+	mutex_lock(&gpu_bw_lock);
+	if (gpu_bw_path) {
+		icc_set_bw(gpu_bw_path, 0, 0);
+		icc_put(gpu_bw_path);
+	}
+	gpu_bw_path = path;
+	gpu_bw_peak = peak;
+	gpu_bw_applied = 0;
+	mutex_unlock(&gpu_bw_lock);
+	pr_info("%s: gpu-perf-bw ready peak=%u KBps\n", __func__, peak);
+}
+EXPORT_SYMBOL(MTKGPUQoS_ddr_bw_init);
+
+void MTKGPUQoS_ddr_bw_term(void)
+{
+	atomic_set(&gpu_power_state, 0);
+	atomic_set(&gpu_bw_target, 0);
+	cancel_work_sync(&g_gpu_bw_work);
+	mutex_lock(&gpu_bw_lock);
+	if (gpu_bw_path) {
+		icc_set_bw(gpu_bw_path, 0, 0);
+		icc_put(gpu_bw_path);
+		gpu_bw_path = NULL;
+	}
+	gpu_bw_peak = 0;
+	gpu_bw_applied = 0;
+	mutex_unlock(&gpu_bw_lock);
+}
+EXPORT_SYMBOL(MTKGPUQoS_ddr_bw_term);
 
 void MTKGPUQoS_setup(struct v1_data *v1, phys_addr_t phyaddr, size_t size)
 {

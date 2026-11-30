@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: GPL-2.0
+# SPDX-FileCopyrightText: 2026 The LineageOS Project
+changelog:
+  exclude:
+    labels:
+      - ignore-for-release
+      - duplicate
+  categories:
+    - title: Device Tree & Board Integration
+      labels:
+        - dt
+        - board
+    - title: GPU, Display & Thermal
+      labels:
+        - gpu
+        - display
+        - thermal
+    - title: USB-C, Charging & Battery
+      labels:
+        - usb
+        - charging
+        - gauge
+    - title: Wi-Fi, Modem & Connectivity
+      labels:
+        - wifi
+        - modem
+        - nfc
+    - title: Audio, Camera & Media
+      labels:
+        - audio
+        - camera
+        - media
+    - title: Build, Kleaf & CI
+      labels:
+        - kleaf
+        - ci
+    - title: Other Changes
+      labels:
+        - "*"

@@ -208,5 +208,4 @@ mtk_cm_mgr.ko
 mtk_cm_mgr_mt6789.ko
 mtk_dvfsrc_helper.ko
 mtk_socinfo.ko
-mindone_ufs_screen.ko
 i2c-dev.ko

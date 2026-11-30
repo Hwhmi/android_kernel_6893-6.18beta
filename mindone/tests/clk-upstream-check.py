@@ -86,7 +86,22 @@ def bringup_critical_flag(fork, ack):
         return False
     fflags = set(f for f in m.group(3).split('|') if f)
     aflags = set(f for f in n.group(3).split('|') if f)
-    return aflags == fflags | {'CLK_IS_CRITICAL'} and 'CLK_IS_CRITICAL' not in fflags
+    expected = fflags | {'CLK_IS_CRITICAL'}
+    if m.group(2) == 'mediatek,mt6789-infracfg_ao':
+        expected -= {'CLK_OPS_PARENT_ENABLE'}
+    return aflags == expected and 'CLK_IS_CRITICAL' not in fflags
+
+
+def infracfg_ao_no_parent_enable(fork, ack):
+    m = re.match(r'^(?:nospm: )?(\S+) clk provider=(\S+) flags=(\S*) (.*)$', fork)
+    n = re.match(r'^(?:nospm: )?(\S+) clk provider=(\S+) flags=(\S*) (.*)$', ack)
+    if not m or not n or m.group(1) != n.group(1):
+        return False
+    if m.group(2) != 'mediatek,mt6789-infracfg_ao' or m.group(2) != n.group(2) or m.group(4) != n.group(4):
+        return False
+    fflags = set(f for f in m.group(3).split('|') if f)
+    aflags = set(f for f in n.group(3).split('|') if f)
+    return 'CLK_OPS_PARENT_ENABLE' in fflags and aflags == (fflags - {'CLK_OPS_PARENT_ENABLE'})
 
 
 def pwr_gate_disable_guard(fork, ack):
@@ -106,6 +121,8 @@ ALLOWED = [
      'and clears it before; same register (en_reg == reg), same accesses and delays, same final state'),
     ('bring-up critical clocks', bringup_critical_flag,
      '19 clocks formerly held by clk_bringup.ko carry CLK_IS_CRITICAL directly in clk_mt6789/clk_mt6789_bus'),
+    ('infracfg_ao omits CLK_OPS_PARENT_ENABLE', infracfg_ao_no_parent_enable,
+     'infracfg_ao registers are always-on; CLK_OPS_PARENT_ENABLE broke clk_sync_state on fixed-factor parents (15 INFRA_0..3 clocks blocking bus26m/syspll/dram LPM)'),
     ('power-domain gate disable guard', pwr_gate_disable_guard,
      'MT6789_PWR_GATE_OPS checks SPM power-domain status before disable so clk_sync_state skips powered-down blocks'),
 ]
@@ -123,8 +140,8 @@ MUTATIONS = [
      '\t\tCLK_SET_RATE_PARENT | CLK_IS_CRITICAL),',
      'MUX_GATE_CLR_SET_UPD(CLK_TOP_PWRAP_ULPOSC_SEL, "pwrap_ulposc_sel", pwrap_ulposc_parents,\n'
      '\t\tCLK_CFG(8), CLK_CFG_SET(8), CLK_CFG_CLR(8), 8, 3, 15, CLK_CFG_UPDATE1, 2),'),
-    ('clk_mt6789_bus', 'gates lose CLK_OPS_PARENT_ENABLE',
-     '&mtk_clk_gate_ops_setclr, CLK_OPS_PARENT_ENABLE)', '&mtk_clk_gate_ops_setclr, 0)', 'all'),
+    ('clk_mt6789_bus', 'gates regain CLK_OPS_PARENT_ENABLE',
+     '&mtk_clk_gate_ops_setclr, 0)', '&mtk_clk_gate_ops_setclr, CLK_OPS_PARENT_ENABLE)', 'all'),
     ('clk_mt6789_vcodec', 'venc gates not inverted', 'MT6789_PWR_GATE_OPS(ven1_setclr_inv_ops, mtk_clk_gate_ops_setclr_inv,',
      'MT6789_PWR_GATE_OPS(ven1_setclr_inv_ops, mtk_clk_gate_ops_setclr,'),
     ('clk_mt6789_vcodec', 'vdec mini_mdp with set/clr', 'MT6789_PWR_GATE_OPS(vde2_no_setclr_inv_ops, mtk_clk_gate_ops_no_setclr_inv,',
@@ -556,6 +573,9 @@ def main():
                     verdict = '%d differing lines, first %s' % (len(diffs), diffs[0][0][:80])
                 elif mused['bring-up critical clocks'] != used['bring-up critical clocks']:
                     verdict = 'bring-up critical count %d != %d' % (mused['bring-up critical clocks'], used['bring-up critical clocks'])
+                elif mused['infracfg_ao omits CLK_OPS_PARENT_ENABLE'] != used['infracfg_ao omits CLK_OPS_PARENT_ENABLE']:
+                    verdict = 'infracfg_ao no-parent-enable count %d != %d' % (
+                        mused['infracfg_ao omits CLK_OPS_PARENT_ENABLE'], used['infracfg_ao omits CLK_OPS_PARENT_ENABLE'])
                 else:
                     verdict = None
             print('clk-upstream: mutation %-36s %s' % (label, 'caught (%s)' % verdict if verdict else 'SURVIVED'))

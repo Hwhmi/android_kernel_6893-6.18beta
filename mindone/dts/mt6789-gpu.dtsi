@@ -10,6 +10,9 @@
 		operating-points-v2 = <&gpu_mali_opp>;
 		#cooling-cells = <0x02>;
 		ged-supply = <&ged>;
+		interconnects = <&dvfsrc 0x07 &dvfsrc 0x00>;
+		interconnect-names = "gpu-perf-bw";
+		required-opps = <&dvfsrc_freq_opp0>;
 	};
 
 	gpufreq: gpufreq {

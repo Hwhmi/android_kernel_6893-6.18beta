@@ -24,7 +24,7 @@
 #define HF_DEVICE_IO_INTERRUPT 0
 #define HF_DEVICE_IO_POLLING   1
 
-#define HF_CLIENT_FIFO_SIZE 128
+#define HF_CLIENT_FIFO_SIZE 1024
 
 struct sensor_state {
 	uint8_t enable : 1;

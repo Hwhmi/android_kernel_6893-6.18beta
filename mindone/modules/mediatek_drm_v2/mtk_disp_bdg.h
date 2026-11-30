@@ -13,11 +13,13 @@
 #define HW_NUM			(2)
 #define RX_V12			(1500)
 
+extern unsigned int line_back_to_LP;
+#if IS_ENABLED(CONFIG_MTK_DISP_BDG)
 extern unsigned int need_6382_init;
 extern atomic_t bdg_eint_wakeup;
-extern unsigned int line_back_to_LP;
 extern unsigned int bdg_rxtx_ratio;
 extern unsigned int bdg_rx_v12;
+#endif
 
 enum DISP_BDG_ENUM {
 	DISP_BDG_DSI0 = 0,
@@ -75,6 +77,7 @@ enum DSI_PS_TYPE {
 #define DISPSYS_BDG_RDMA0_REGS_BASE			0x00024000UL
 #define DISPSYS_BDG_MUTEX_REGS_BASE			0x00025000UL
 
+#if IS_ENABLED(CONFIG_MTK_DISP_BDG)
 int bdg_tx_init(enum DISP_BDG_ENUM module,
 		   struct mtk_dsi *dsi, void *cmdq);
 int bdg_tx_deinit(enum DISP_BDG_ENUM module, void *cmdq);
@@ -120,16 +123,65 @@ int bdg_tx_reset(enum DISP_BDG_ENUM module, void *cmdq);
 
 int bdg_tx_data_phy_cycle_calc(struct mtk_dsi *dsi);
 
-//irqreturn_t bdg_eint_irq_handler(int irq, void *data);
 void bdg_first_init(void);
 irqreturn_t bdg_eint_thread_handler(int irq, void *data);
 void bdg_request_eint_irq(void);
-//void bdg_free_eint_irq(void);
 void bdg_rx_reset(void *cmdq);
 bool is_bdg_supported(void);
 void bdg_clk_buf_nfc(bool onoff);
-/***** NFC SRCLKENAI0 Interrupt Handler +++ *****/
 irqreturn_t nfc_eint_thread_handler(int irq, void *data);
 void nfc_request_eint_irq(void);
-/***** NFC SRCLKENAI0 Interrupt Handler --- *****/
+#else
+static inline int bdg_tx_init(enum DISP_BDG_ENUM module,
+		   struct mtk_dsi *dsi, void *cmdq) { return 0; }
+static inline int bdg_tx_deinit(enum DISP_BDG_ENUM module, void *cmdq) { return 0; }
+static inline int bdg_common_init(enum DISP_BDG_ENUM module,
+			struct mtk_dsi *dsi, void *cmdq) { return 0; }
+static inline int bdg_common_deinit(enum DISP_BDG_ENUM module, void *cmdq) { return 0; }
+static inline int bdg_common_init_for_rx_pat(enum DISP_BDG_ENUM module,
+			struct mtk_dsi *dsi, void *cmdq) { return 0; }
+static inline int mipi_dsi_rx_mac_init(enum DISP_BDG_ENUM module,
+			struct mtk_dsi *dsi, void *cmdq) { return 0; }
+static inline void bdg_tx_pull_6382_reset_pin(struct mtk_dsi *dsi) {}
+static inline void bdg_tx_set_6382_reset_pin(unsigned int value) {}
+static inline void bdg_tx_set_test_pattern(void) {}
+static inline int bdg_tx_bist_pattern(enum DISP_BDG_ENUM module,
+				void *cmdq, bool enable, unsigned int sel,
+				unsigned int red, unsigned int green,
+				unsigned int blue) { return 0; }
+static inline int bdg_tx_set_mode(enum DISP_BDG_ENUM module,
+				void *cmdq, struct mtk_dsi *dsi) { return 0; }
+static inline int bdg_tx_start(enum DISP_BDG_ENUM module, void *cmdq) { return 0; }
+static inline int bdg_tx_stop(enum DISP_BDG_ENUM module, void *cmdq) { return 0; }
+static inline int bdg_tx_wait_for_idle(enum DISP_BDG_ENUM module) { return 0; }
+static inline int bdg_dsi_dump_reg(enum DISP_BDG_ENUM module) { return 0; }
+static inline unsigned int get_ap_data_rate(void) { return 0; }
+static inline unsigned int get_bdg_data_rate(void) { return 1; }
+static inline int set_bdg_data_rate(unsigned int data_rate) { return 0; }
+static inline unsigned int get_bdg_line_cycle(void) { return 0; }
+static inline unsigned int get_dsc_state(void) { return 0; }
+static inline int check_stopstate(void *cmdq) { return 0; }
+static inline int lcm_init(enum DISP_BDG_ENUM module) { return 0; }
+static inline void BDG_set_cmdq_V2_DSI0(void *cmdq, unsigned int cmd, unsigned char count,
+	unsigned char *para_list, unsigned char force_update) {}
+static inline unsigned int get_mt6382_init(void) { return 0; }
+static inline unsigned int get_bdg_tx_mode(void) { return 0; }
+static inline int bdg_tx_cmd_mode(enum DISP_BDG_ENUM module, void *cmdq) { return 0; }
+static inline int bdg_mutex_trigger(enum DISP_BDG_ENUM module, void *cmdq) { return 0; }
+static inline unsigned int mtk_spi_read(u32 addr) { return 0; }
+static inline int mtk_spi_write(u32 addr, unsigned int regval) { return 0; }
+static inline int mtk_spi_mask_write(u32 addr, u32 msk, u32 value) { return 0; }
+static inline void bdg_mipi_clk_change(enum DISP_BDG_ENUM module,
+			struct mtk_dsi *dsi, void *cmdq) {}
+static inline int bdg_tx_reset(enum DISP_BDG_ENUM module, void *cmdq) { return 0; }
+static inline int bdg_tx_data_phy_cycle_calc(struct mtk_dsi *dsi) { return 0; }
+static inline void bdg_first_init(void) {}
+static inline irqreturn_t bdg_eint_thread_handler(int irq, void *data) { return IRQ_NONE; }
+static inline void bdg_request_eint_irq(void) {}
+static inline void bdg_rx_reset(void *cmdq) {}
+static inline bool is_bdg_supported(void) { return false; }
+static inline void bdg_clk_buf_nfc(bool onoff) {}
+static inline irqreturn_t nfc_eint_thread_handler(int irq, void *data) { return IRQ_NONE; }
+static inline void nfc_request_eint_irq(void) {}
+#endif
 #endif

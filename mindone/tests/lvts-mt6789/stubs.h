@@ -17,6 +17,13 @@ typedef uint16_t u16;
 typedef uint32_t u32;
 typedef uint64_t u64;
 typedef int64_t s64;
+typedef s64 ktime_t;
+
+ktime_t ktime_get(void);
+static inline s64 ktime_ms_delta(ktime_t later, ktime_t earlier)
+{
+	return (later - earlier) / 1000000LL;
+}
 
 #define __iomem
 #define __init

@@ -398,6 +398,12 @@ static struct mtk_panel_params ext_params = {
 	.physical_width_um = PHYSICAL_WIDTH_UM,
 	.physical_height_um = PHYSICAL_HEIGHT_UM,
 	.vdo_per_frame_lp_enable = 1,
+	.vfp_low_power = VFP_60HZ,
+	.wait_sof_before_dec_vfp = 1,
+	.dyn_fps = {
+		.switch_en = 1,
+		.vact_timing_fps = 96,
+	},
 	.cust_esd_check = 1,
 	.esd_check_enable = 1,
 	.lcm_esd_check_table[0] = {

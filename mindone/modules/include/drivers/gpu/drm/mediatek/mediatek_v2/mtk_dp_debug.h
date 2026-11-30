@@ -7,11 +7,35 @@
 #define __MTK_DP_DEBUG_H__
 #include <linux/types.h>
 
+#if IS_ENABLED(CONFIG_DRM_MEDIATEK_DP)
 void mtk_dp_debug_enable(bool enable);
 bool mtk_dp_debug_get(void);
 void mtk_dp_debug(const char *opt);
 int mtk_dp_debugfs_init(void);
 void mtk_dp_debugfs_deinit(void);
+#else
+static inline void mtk_dp_debug_enable(bool enable)
+{
+}
+
+static inline bool mtk_dp_debug_get(void)
+{
+	return false;
+}
+
+static inline void mtk_dp_debug(const char *opt)
+{
+}
+
+static inline int mtk_dp_debugfs_init(void)
+{
+	return 0;
+}
+
+static inline void mtk_dp_debugfs_deinit(void)
+{
+}
+#endif
 
 
 #define DPTXFUNC(fmt, arg...)		\

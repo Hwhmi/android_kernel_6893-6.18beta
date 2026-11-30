@@ -41,9 +41,13 @@ struct setupfw_t {
 	size_t size;
 };
 
+struct device;
+
 void MTKGPUQoS_mode(int seg_flag);
 void MTKGPUQoS_mode_ratio(int mode);
 void MTKGPUQoS_setup(struct v1_data *v1, phys_addr_t phyaddr, size_t size);
+void MTKGPUQoS_ddr_bw_init(struct device *dev);
+void MTKGPUQoS_ddr_bw_term(void);
 int MTKGPUQoS_is_inited(void);
 uint32_t MTKGPUQoS_getBW(uint32_t offset);
 

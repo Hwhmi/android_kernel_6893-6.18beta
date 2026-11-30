@@ -991,7 +991,9 @@ void wlanOnPostFirmwareReady(IN struct ADAPTER *prAdapter,
 #endif
 	/* QA_TOOL and ICAP info struct */
 	prAdapter->rIcapInfo.eIcapState = ICAP_STATE_INIT;
+#if CFG_SUPPORT_QA_TOOL
 	prAdapter->rIcapInfo.u2DumpIndex = 0;
+#endif
 	prAdapter->rIcapInfo.u4CapNode = 0;
 
 	/* MGMT Initialization */
@@ -6914,9 +6916,8 @@ uint32_t wlanQueryNicCapabilityV2(IN struct ADAPTER *prAdapter)
 		cnmMemFree(prAdapter, prEventBuff);
 	}
 
-	/* Fill capability for different Chip version */
+#if CFG_SUPPORT_QA_TOOL
 	if (chip_id == HQA_CHIP_ID_6632) {
-		/* 6632 only */
 		prAdapter->fgIsSupportBufferBinSize16Byte = TRUE;
 		prAdapter->fgIsSupportDelayCal = FALSE;
 		prAdapter->fgIsSupportGetFreeEfuseBlockCount = FALSE;
@@ -6931,6 +6932,14 @@ uint32_t wlanQueryNicCapabilityV2(IN struct ADAPTER *prAdapter)
 		prAdapter->fgIsSupportPowerOnSendBufferModeCMD = TRUE;
 		prAdapter->fgIsSupportGetTxPower = TRUE;
 	}
+#else
+	prAdapter->fgIsSupportBufferBinSize16Byte = FALSE;
+	prAdapter->fgIsSupportDelayCal = TRUE;
+	prAdapter->fgIsSupportGetFreeEfuseBlockCount = TRUE;
+	prAdapter->fgIsSupportQAAccessEfuse = TRUE;
+	prAdapter->fgIsSupportPowerOnSendBufferModeCMD = TRUE;
+	prAdapter->fgIsSupportGetTxPower = TRUE;
+#endif
 
 	return WLAN_STATUS_SUCCESS;
 }

@@ -41,13 +41,14 @@ def validate(blob, merged):
         for index in range(1, 5):
             trips = [("trip-point@0", "passive", temp, 5000, (cpu,)),
                      ("trip-point@1", "hot", 105000, 2000, ())]
-            schema[f"cpu_{cluster}{index}"] = (1000, 250, trips)
+            schema[f"cpu_{cluster}{index}"] = (0, 250, trips)
     for name in ("gpu1", "gpu2"):
         trips = [("trip-point@0", "passive", 85000, 5000, ("gpufreq",))]
-        schema[name] = (1000, 250, trips + ([hot] if merged and name == "gpu1" else []))
-    schema["ap_ntc"] = (1000, 250, [
+        schema[name] = (0, 250, trips + ([hot] if merged and name == "gpu1" else []))
+    schema["ap_ntc"] = (1000, 1000, [
         ("hot", "hot", 42000, 1000, ()),
-        ("trip-point@1", "passive", 46000, 1000, ("cpu0", "cpu6", "gpufreq"))])
+        ("trip-point@1", "passive", 44000, 1000, ()),
+        ("trip-point@2", "passive", 49000, 1000, ("cpu0", "cpu6", "gpufreq"))])
     for name in ("soc1", "soc2", "md", "ltepa_ntc", "pmic6366_pmu",
                  "pmic6366_bk1", "pmic6366_bk2", "pmic6366_bk3", "consys"):
         schema[name] = (0, 0, [hot] if merged else [])
@@ -60,6 +61,8 @@ def validate(blob, merged):
         nodes = children(blob, zone)
         require(get(blob, zone, "polling-delay"), [normal], zone + "/polling-delay")
         require(get(blob, zone, "polling-delay-passive"), [passive], zone + "/polling-delay-passive")
+        if name == "ap_ntc":
+            require(get(blob, zone, "sustainable-power"), [1200], zone + "/sustainable-power")
         actual_trips = children(blob, zone + "/trips") if "trips" in nodes else []
         expected_nodes = [trip[0] for trip in trips]
         if merged and name not in ("ap_ntc", "soc_max"):
@@ -103,15 +106,15 @@ def main():
         validate(base, False)
         run("fdtoverlay", "-i", str(base), "-o", str(merged), str(overlay))
         validate(merged, True)
-        run("fdtput", "-t", "u", str(merged), "/thermal-zones/ap_ntc/trips/trip-point@1", "temperature", "47000")
+        run("fdtput", "-t", "u", str(merged), "/thermal-zones/ap_ntc/trips/trip-point@2", "temperature", "50000")
         try:
             validate(merged, True)
         except ValueError as error:
-            if "/ap_ntc/trips/trip-point@1/temperature:" not in str(error):
+            if "/ap_ntc/trips/trip-point@2/temperature:" not in str(error):
                 raise
         else:
             raise RuntimeError("Negative control accepted an incorrect skin trip")
-    print(json.dumps({"status": "PASS_M22_THERMAL_DT", "negative_control": "rejected_47000",
+    print(json.dumps({"status": "PASS_M22_THERMAL_DT", "negative_control": "rejected_50000",
                       "sha256": {k: hashlib.sha256(v).hexdigest() for k, v in inputs.items()}}))
 
 

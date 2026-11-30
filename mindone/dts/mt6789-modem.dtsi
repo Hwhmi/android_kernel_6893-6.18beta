@@ -55,6 +55,7 @@
 		reg = <0x00 0x1023c000 0x00 0x1000 0x00 0x1023d000 0x00 0x1000>;
 		clocks = <&infracfg_ao_clk CLK_IFRAO_CCIF2_AP &infracfg_ao_clk CLK_IFRAO_CCIF2_MD>;
 		clock-names = "infra-ccif2-ap", "infra-ccif2-md";
+		post-init-providers = <&infracfg_ao_clk>;
 	};
 
 	md_auxadc: md_auxadc {

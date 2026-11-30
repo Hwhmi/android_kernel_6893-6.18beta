@@ -10,6 +10,7 @@
 #include <linux/interrupt.h>
 #include <linux/iopoll.h>
 #include <linux/kernel.h>
+#include <linux/ktime.h>
 #include <linux/math64.h>
 #include <linux/module.h>
 #include <linux/nvmem-consumer.h>
@@ -112,8 +113,9 @@
 #define LVTS_MSR_IMMEDIATE_MODE		0
 #define LVTS_MSR_FILTERED_MODE		1
 
-#define LVTS_MSR_READ_TIMEOUT_US	1500
-#define LVTS_MSR_READ_WAIT_US		50
+#define LVTS_MSR_READ_TIMEOUT_US	10000
+#define LVTS_MSR_READ_WAIT_US		200
+#define LVTS_STALE_MAX_MS		5000
 
 #define LVTS_MINIMUM_THRESHOLD		20000
 
@@ -176,6 +178,9 @@ struct lvts_sensor {
 	int dt_id;
 	int low_thresh;
 	int high_thresh;
+	bool valid;
+	int last_temp;
+	ktime_t last_valid_time;
 };
 
 struct lvts_ctrl {
@@ -337,21 +342,39 @@ static int lvts_get_temp(struct thermal_zone_device *tz, int *temp)
 						   sensors[lvts_sensor->id]);
 	const struct lvts_data *lvts_data = lvts_ctrl->lvts_data;
 	void __iomem *msr = lvts_sensor->msr;
+	unsigned long flags;
+	ktime_t now;
 	u32 value;
-	int rc;
+	int cur, rc;
 
 	rc = readl_poll_timeout(msr, value, value & BIT(16),
 				LVTS_MSR_READ_WAIT_US, LVTS_MSR_READ_TIMEOUT_US);
+	now = ktime_get();
 
-	if (rc)
-		return -EAGAIN;
+	if (!rc) {
+		cur = lvts_raw_to_temp(value & 0xFFFF, lvts_data->temp_factor);
+		spin_lock_irqsave(&lvts_ctrl->lock, flags);
+		lvts_sensor->last_temp = cur;
+		lvts_sensor->last_valid_time = now;
+		lvts_sensor->valid = true;
+		spin_unlock_irqrestore(&lvts_ctrl->lock, flags);
+		*temp = cur;
+		return 0;
+	}
 
-	*temp = lvts_raw_to_temp(value & 0xFFFF, lvts_data->temp_factor);
+	spin_lock_irqsave(&lvts_ctrl->lock, flags);
+	if (lvts_sensor->valid &&
+	    ktime_ms_delta(now, lvts_sensor->last_valid_time) <= LVTS_STALE_MAX_MS) {
+		*temp = lvts_sensor->last_temp;
+		spin_unlock_irqrestore(&lvts_ctrl->lock, flags);
+		return 0;
+	}
+	spin_unlock_irqrestore(&lvts_ctrl->lock, flags);
 
-	return 0;
+	return -EAGAIN;
 }
 
-static void lvts_update_irq_mask(struct lvts_ctrl *lvts_ctrl)
+static u32 lvts_compute_irq_mask(struct lvts_ctrl *lvts_ctrl, u32 value)
 {
 	static const u32 high_offset_inten_masks[] = {
 		LVTS_MONINT_OFFSET_HIGH_INTEN_SENSOR0,
@@ -365,44 +388,55 @@ static void lvts_update_irq_mask(struct lvts_ctrl *lvts_ctrl)
 		LVTS_MONINT_OFFSET_LOW_INTEN_SENSOR2,
 		LVTS_MONINT_OFFSET_LOW_INTEN_SENSOR3,
 	};
-	u32 value = 0;
 	int i;
-
-	value = readl(LVTS_MONINT(lvts_ctrl->base));
 
 	lvts_for_each_valid_sensor(i, lvts_ctrl) {
-		if (lvts_ctrl->sensors[i].high_thresh == lvts_ctrl->high_thresh
-		    && lvts_ctrl->sensors[i].low_thresh == lvts_ctrl->low_thresh) {
+		if (lvts_ctrl->low_thresh != -INT_MAX &&
+		    lvts_ctrl->sensors[i].low_thresh == lvts_ctrl->low_thresh)
+			value |= low_offset_inten_masks[i];
+		else
+			value &= ~low_offset_inten_masks[i];
 
-			if (lvts_ctrl->low_thresh == -INT_MAX)
-				value &= ~low_offset_inten_masks[i];
-			else
-				value |= low_offset_inten_masks[i];
-			if (lvts_ctrl->high_thresh == INT_MAX)
-				value &= ~high_offset_inten_masks[i];
-			else
-				value |= high_offset_inten_masks[i];
-		} else {
-			value &= ~(low_offset_inten_masks[i] | high_offset_inten_masks[i]);
-		}
+		if (lvts_ctrl->high_thresh != INT_MAX &&
+		    lvts_ctrl->sensors[i].high_thresh == lvts_ctrl->high_thresh)
+			value |= high_offset_inten_masks[i];
+		else
+			value &= ~high_offset_inten_masks[i];
 	}
 
-	writel(value, LVTS_MONINT(lvts_ctrl->base));
+	return value;
 }
 
-static bool lvts_should_update_thresh(struct lvts_ctrl *lvts_ctrl, int high)
+static void lvts_update_irq_mask(struct lvts_ctrl *lvts_ctrl)
 {
+	u32 value = readl(LVTS_MONINT(lvts_ctrl->base));
+
+	writel(lvts_compute_irq_mask(lvts_ctrl, value), LVTS_MONINT(lvts_ctrl->base));
+}
+
+static bool lvts_recalc_thresh(struct lvts_ctrl *lvts_ctrl, int *new_low, int *new_high)
+{
+	int low = -INT_MAX;
+	int high = INT_MAX;
+	bool configured = false;
 	int i;
 
-	if (high > lvts_ctrl->high_thresh)
-		return true;
+	lvts_for_each_valid_sensor(i, lvts_ctrl) {
+		if (lvts_ctrl->sensors[i].high_thresh == INT_MIN)
+			continue;
+		configured = true;
+		if (lvts_ctrl->sensors[i].high_thresh < high)
+			high = lvts_ctrl->sensors[i].high_thresh;
+		if (lvts_ctrl->sensors[i].low_thresh > low)
+			low = lvts_ctrl->sensors[i].low_thresh;
+	}
 
-	lvts_for_each_valid_sensor(i, lvts_ctrl)
-		if (lvts_ctrl->sensors[i].high_thresh == lvts_ctrl->high_thresh
-		    && lvts_ctrl->sensors[i].low_thresh == lvts_ctrl->low_thresh)
-			return false;
+	if (!configured)
+		return false;
 
-	return true;
+	*new_low = low;
+	*new_high = high;
+	return low != lvts_ctrl->low_thresh || high != lvts_ctrl->high_thresh;
 }
 
 static int lvts_set_trips(struct thermal_zone_device *tz, int low, int high)
@@ -412,39 +446,45 @@ static int lvts_set_trips(struct thermal_zone_device *tz, int low, int high)
 						   sensors[lvts_sensor->id]);
 	const struct lvts_data *lvts_data = lvts_ctrl->lvts_data;
 	void __iomem *base = lvts_sensor->base;
-	u32 raw_low = lvts_temp_to_raw(low != -INT_MAX ? low : LVTS_MINIMUM_THRESHOLD,
-				       lvts_data->temp_factor);
-	u32 raw_high = high != INT_MAX ?
-		       lvts_temp_to_raw(high, lvts_data->temp_factor) : 0;
 	unsigned long flags;
+	int new_low = -INT_MAX, new_high = INT_MAX;
+	u32 old_mask, new_mask, raw_low, raw_high;
 	bool should_update_thresh;
-
-	raw_low = min_t(u32, raw_low, 0x7FFF);
-	raw_high = min_t(u32, raw_high, 0x7FFF);
 
 	spin_lock_irqsave(&lvts_ctrl->lock, flags);
 	lvts_sensor->low_thresh = low;
 	lvts_sensor->high_thresh = high;
 
-	should_update_thresh = lvts_should_update_thresh(lvts_ctrl, high);
-	if (should_update_thresh) {
-		lvts_ctrl->high_thresh = high;
-		lvts_ctrl->low_thresh = low;
-	}
-	lvts_update_irq_mask(lvts_ctrl);
-
+	should_update_thresh = lvts_recalc_thresh(lvts_ctrl, &new_low, &new_high);
 	if (!should_update_thresh) {
+		lvts_update_irq_mask(lvts_ctrl);
 		spin_unlock_irqrestore(&lvts_ctrl->lock, flags);
 		return 0;
 	}
 
+	lvts_ctrl->low_thresh = new_low;
+	lvts_ctrl->high_thresh = new_high;
+
+	old_mask = readl(LVTS_MONINT(lvts_ctrl->base));
+	new_mask = lvts_compute_irq_mask(lvts_ctrl, old_mask);
+	writel(old_mask & new_mask, LVTS_MONINT(lvts_ctrl->base));
+
+	raw_low = lvts_temp_to_raw(new_low != -INT_MAX ? new_low : LVTS_MINIMUM_THRESHOLD,
+				   lvts_data->temp_factor);
+	raw_high = new_high != INT_MAX ?
+		   lvts_temp_to_raw(new_high, lvts_data->temp_factor) : 0;
+	raw_low = min_t(u32, raw_low, 0x7FFF);
+	raw_high = min_t(u32, raw_high, 0x7FFF);
+
 	pr_debug("%s: Setting low limit temperature interrupt: %d\n",
-		 thermal_zone_device_type(tz), low);
+		 thermal_zone_device_type(tz), new_low);
 	writel(raw_low, LVTS_OFFSETL(base));
 
 	pr_debug("%s: Setting high limit temperature interrupt: %d\n",
-		 thermal_zone_device_type(tz), high);
+		 thermal_zone_device_type(tz), new_high);
 	writel(raw_high, LVTS_OFFSETH(base));
+
+	writel(new_mask, LVTS_MONINT(lvts_ctrl->base));
 	spin_unlock_irqrestore(&lvts_ctrl->lock, flags);
 
 	return 0;
@@ -1318,12 +1358,28 @@ static const struct lvts_ctrl_data mt7988_lvts_ap_data_ctrl[] = {
 	}
 };
 
+static void lvts_domain_invalidate_cache(struct lvts_domain *lvts_td)
+{
+	int i, j;
+
+	for (i = 0; i < lvts_td->num_lvts_ctrl; i++) {
+		struct lvts_ctrl *ctrl = &lvts_td->lvts_ctrl[i];
+		unsigned long flags;
+
+		spin_lock_irqsave(&ctrl->lock, flags);
+		lvts_for_each_valid_sensor(j, ctrl)
+			ctrl->sensors[j].valid = false;
+		spin_unlock_irqrestore(&ctrl->lock, flags);
+	}
+}
+
 static int lvts_suspend(struct device *dev)
 {
 	struct lvts_domain *lvts_td;
 	int i;
 
 	lvts_td = dev_get_drvdata(dev);
+	lvts_domain_invalidate_cache(lvts_td);
 
 	if (lvts_td->lvts_data->manual_rck_v5) {
 		for (i = 0; i < lvts_td->num_lvts_ctrl; i++)

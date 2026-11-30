@@ -12,6 +12,7 @@
 #include <linux/fs.h>
 #include <linux/cdev.h>
 #include <linux/slab.h>
+#include <linux/mm.h>
 #include <linux/list.h>
 #include <linux/poll.h>
 #include <linux/bitmap.h>
@@ -1269,7 +1270,7 @@ struct hf_client *hf_client_create(void)
 	spin_lock_init(&hf_fifo->buffer_lock);
 	init_waitqueue_head(&hf_fifo->wait);
 	hf_fifo->buffer =
-		kcalloc(hf_fifo->bufsize, sizeof(*hf_fifo->buffer),
+		kvcalloc(hf_fifo->bufsize, sizeof(*hf_fifo->buffer),
 			GFP_KERNEL);
 	if (!hf_fifo->buffer)
 		goto err_free;
@@ -1329,7 +1330,7 @@ void hf_client_destroy(struct hf_client *client)
 	}
 	mutex_unlock(&core->manager_lock);
 
-	kfree(client->hf_fifo.buffer);
+	kvfree(client->hf_fifo.buffer);
 	kfree(client);
 }
 EXPORT_SYMBOL_GPL(hf_client_destroy);

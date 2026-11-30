@@ -10269,10 +10269,11 @@ uint32_t rftestSetATInfo(IN struct ADAPTER *prAdapter,
 	    && (u4FuncData == RF_AT_COMMAND_ICAP))
 		prAdapter->rIcapInfo.eIcapState = ICAP_STATE_START;
 
-	/* ICAP dump name Reset */
+#if CFG_SUPPORT_QA_TOOL
 	if ((u4FuncIndex == RF_AT_FUNCID_COMMAND)
 	    && (u4FuncData == RF_AT_COMMAND_RESET_DUMP_NAME))
 		prAdapter->rIcapInfo.u2DumpIndex = 0;
+#endif
 
 	/* insert into prCmdQueue */
 	kalEnqueueCommand(prGlueInfo,
@@ -10284,6 +10285,7 @@ uint32_t rftestSetATInfo(IN struct ADAPTER *prAdapter,
 	return WLAN_STATUS_PENDING;
 }
 
+#if CFG_SUPPORT_QA_TOOL
 uint32_t wlanoidExtRfTestICapStart(IN struct ADAPTER *prAdapter,
 				   OUT void *pvSetBuffer,
 				   IN uint32_t u4SetBufferLen,
@@ -10507,6 +10509,7 @@ uint32_t wlanoidRfTestICapGetIQData(IN struct ADAPTER *prAdapter,
 
 	return rStatus;
 }
+#endif
 uint32_t
 rftestQueryATInfo(IN struct ADAPTER *prAdapter,
 		  uint32_t u4FuncIndex, uint32_t u4FuncData,
@@ -10545,9 +10548,9 @@ rftestQueryATInfo(IN struct ADAPTER *prAdapter,
 		u4QueryBufferLen = sizeof(union EVENT_TEST_STATUS);
 
 		return WLAN_STATUS_SUCCESS;
+#if CFG_SUPPORT_QA_TOOL
 	} else if (u4FuncIndex ==
 		   RF_AT_FUNCID_QUERY_ICAP_DUMP_FILE) {
-		/* driver implementation */
 		prTestStatus = (union EVENT_TEST_STATUS *) pvQueryBuffer;
 
 		prTestStatus->rATInfo.u4FuncData =
@@ -10555,6 +10558,7 @@ rftestQueryATInfo(IN struct ADAPTER *prAdapter,
 		u4QueryBufferLen = sizeof(union EVENT_TEST_STATUS);
 
 		return WLAN_STATUS_SUCCESS;
+#endif
 	}
 
 	cmd_size = prChipInfo->u2CmdTxHdrSize + sizeof(struct CMD_TEST_CTRL);
@@ -14065,6 +14069,7 @@ wlanoidSetDbdcEnable(
  * \retval WLAN_STATUS_INVALID_LENGTH
  */
 /*----------------------------------------------------------------------------*/
+#if CFG_SUPPORT_QA_TOOL
 uint32_t
 wlanoidQuerySetTxTargetPower(IN struct ADAPTER *prAdapter,
 			     IN void *pvSetBuffer, IN uint32_t u4SetBufferLen,
@@ -14114,6 +14119,7 @@ wlanoidQuerySetTxTargetPower(IN struct ADAPTER *prAdapter,
 
 	return rWlanStatus;
 }
+#endif
 
 #if (CFG_SUPPORT_DFS_MASTER == 1)
 /*----------------------------------------------------------------------------*/
@@ -17247,6 +17253,7 @@ wlanoidQueryOffloadInfo(IN struct ADAPTER *prAdapter,
 
 #endif /* CFG_SUPPORT_PKT_OFLD */
 
+#if (CONFIG_WLAN_SERVICE == 1)
 uint32_t wlanoidListMode(IN struct ADAPTER *prAdapter,
 			 IN void *pvQueryBuffer, IN uint32_t u4QueryBufferLen,
 			 OUT uint32_t *pu4QueryInfoLen) {
@@ -17284,4 +17291,5 @@ uint32_t wlanoidListMode(IN struct ADAPTER *prAdapter,
 	kalMemFree(pCmdBuf, VIR_MEM_TYPE, u4QueryBufferLen);
 	return rStatus;
 }
+#endif
 

@@ -6,10 +6,19 @@ static unsigned int knob_bringup;
 static unsigned int knob_segment;
 static unsigned int knob_gpueb;
 static int knob_commits;
+static unsigned int knob_gpu_load = 100;
+static bool knob_gpu_load_ok = true;
 
 unsigned int __gpufreq_bringup(void) { return knob_bringup; }
 unsigned int __gpufreq_power_ctrl_enable(void) { return 1; }
 void __gpufreq_dump_infra_status(char *log_buf, int *log_len, int log_size) { (void)log_buf; (void)log_len; (void)log_size; }
+static bool mtk_get_gpu_loading(unsigned int *pLoading)
+{
+	if (!knob_gpu_load_ok || !pLoading)
+		return false;
+	*pLoading = knob_gpu_load;
+	return true;
+}
 
 static void *kcalloc(size_t n, size_t size, int flags) { (void)flags; return calloc(n, size); }
 static void *kzalloc(size_t size, int flags) { (void)flags; return calloc(1, size); }
@@ -32,7 +41,11 @@ static void __gpufreq_segment_adjustment(struct platform_device *pdev) { (void)p
 static void __gpufreq_aging_adjustment(void) {}
 static void __gpufreq_avs_adjustment(void) {}
 static void __gpufreq_apply_aging(unsigned int apply) { (void)apply; abort(); }
-static void __gpufreq_measure_power(void) {}
+static void __gpufreq_measure_power(void)
+{
+	for (int i = 0; i < g_gpu.opp_num; i++)
+		g_gpu.working_table[i].power = (unsigned int)(g_gpu.opp_num - i) * 20U;
+}
 static void __gpufreq_set_springboard(void) {}
 static void __mt_gpufreq_setup_opp_power_table(int num)
 {
@@ -47,10 +60,13 @@ static int __gpufreq_init_opp_idx(void)
 
 int __gpufreq_power_control(enum gpufreq_power_state power)
 {
-	if (power == GPU_PWR_ON)
+	if (power == GPU_PWR_ON) {
 		g_dvfs_state &= ~DVFS_POWEROFF;
-	else
+		g_gpu.power_count = 1;
+	} else {
 		g_dvfs_state |= DVFS_POWEROFF;
+		g_gpu.power_count = 0;
+	}
 	return 1;
 }
 

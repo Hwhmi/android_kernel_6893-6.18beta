@@ -73,6 +73,7 @@
 		#pwm-cells = <0x02>;
 		clocks = <&infracfg_ao_clk CLK_IFRAO_DISP_PWM &topckgen_clk CLK_TOP_DISP_PWM_SEL &topckgen_clk CLK_TOP_OSC_D4>;
 		clock-names = "main", "mm", "pwm_src";
+		post-init-providers = <&infracfg_ao_clk>, <&topckgen_clk>;
 	};
 
 	dispsys_config: dispsys_config@14000000 {

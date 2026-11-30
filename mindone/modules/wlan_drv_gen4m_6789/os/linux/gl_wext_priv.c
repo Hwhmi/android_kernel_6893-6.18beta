@@ -706,7 +706,7 @@ int priv_support_ioctl(IN struct net_device *prNetDev,
 		return priv_get_struct(prNetDev, &rIwReqInfo, &prIwReq->u,
 				       (char *) &(prIwReq->u));
 
-#if (CFG_SUPPORT_QA_TOOL)
+#if (CONFIG_WLAN_SERVICE == 1)
 	case IOCTL_QA_TOOL_DAEMON:
 	case SIOCDEVPRIVATE+2:
 		return priv_qa_agent(prNetDev, &rIwReqInfo, &(prIwReq->u),
@@ -2819,7 +2819,7 @@ priv_get_ndis(IN struct net_device *prNetDev,
 	return 0;
 }				/* priv_get_ndis */
 
-#if CFG_SUPPORT_QA_TOOL
+#if (CONFIG_WLAN_SERVICE == 1)
 /*----------------------------------------------------------------------------*/
 /*!
  * \brief The routine handles ATE set operation.
@@ -6993,6 +6993,7 @@ static int priv_driver_get_sta_stat2(IN struct net_device *prNetDev,
 }
 
 
+#if (CONFIG_WLAN_SERVICE == 1)
 static int32_t priv_driver_dump_rx_stat_info(struct ADAPTER *prAdapter,
 					IN struct net_device *prNetDev,
 					IN char *pcCommand, IN int i4TotalLen,
@@ -7517,6 +7518,7 @@ static int priv_driver_show_rx_stat(IN struct net_device *prNetDev,
 
 	return i4BytesWritten;
 }
+#endif
 
 /*----------------------------------------------------------------------------*/
 /*
@@ -11566,6 +11568,8 @@ static int priv_driver_set_dtim_multiplier(IN struct net_device *prNetDev,
 	prGlueInfo->prAdapter->rWifiVar.ucHostMaxMdtim = (uint8_t) u4Multiplier;
 	DBGLOG(REQ, INFO, "host max suspend DTIM multiplier %u\n",
 	       u4Multiplier);
+	if (prGlueInfo->fgIsInSuspendMode)
+		wlanNotifyFwSuspend(prGlueInfo, prNetDev, TRUE);
 	return 0;
 }
 
@@ -15385,7 +15389,9 @@ struct PRIV_CMD_HANDLER priv_cmd_handlers[] = {
 	{CMD_GET_TEST_RESULT, priv_driver_get_test_result},
 	{CMD_GET_STA_STAT2, priv_driver_get_sta_stat2},
 	{CMD_GET_STA_STAT, priv_driver_get_sta_stat},
+#if (CONFIG_WLAN_SERVICE == 1)
 	{CMD_GET_STA_RX_STAT, priv_driver_show_rx_stat},
+#endif
 	{CMD_SET_ACL_POLICY, priv_driver_set_acl_policy},
 	{CMD_ADD_ACL_ENTRY, priv_driver_add_acl_entry},
 	{CMD_DEL_ACL_ENTRY, priv_driver_del_acl_entry},
@@ -15489,7 +15495,9 @@ struct PRIV_CMD_HANDLER priv_cmd_handlers[] = {
 	{CMD_GET_FWTBL_UMAC, priv_driver_get_umac_fwtbl},
 #endif /* CFG_SUPPORT_CONNAC2X == 1 */
 	{CMD_SHOW_TXD_INFO, priv_driver_show_txd_info},
+#if (CONFIG_WLAN_SERVICE == 1)
 	{CMD_GET_MU_RX_PKTCNT, priv_driver_show_rx_stat},
+#endif
 	{CMD_RUN_HQA, priv_driver_run_hqa},
 	{CMD_CALIBRATION, priv_driver_calibration},
 	{CMD_SET_STA1NSS, priv_driver_set_sta1ss},

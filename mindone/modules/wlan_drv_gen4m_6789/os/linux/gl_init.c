@@ -88,7 +88,9 @@
 #include "gl_rst.h"
 #endif
 #include "gl_vendor.h"
+#if (CONFIG_WLAN_SERVICE == 1)
 #include "gl_hook_api.h"
+#endif
 #include "mddp.h"
 #if CFG_SUPPORT_NAN
 #include "gl_vendor_ndp.h"
@@ -997,6 +999,18 @@ static const struct wiphy_vendor_command
 		,
 		.policy = nla_parse_wifi_attribute,
 		.maxattr = WIFI_ATTRIBUTE_MAX
+	},
+	{
+		{
+			.vendor_id = GOOGLE_OUI,
+			.subcmd = WIFI_SUBCMD_SET_DTIM_CONFIG
+		},
+		.flags = WIPHY_VENDOR_CMD_NEED_WDEV |
+				WIPHY_VENDOR_CMD_NEED_NETDEV,
+		.doit = mtk_cfg80211_vendor_set_dtim_config
+		,
+		.policy = nla_parse_wifi_dtim,
+		.maxattr = WIFI_ATTRIBUTE_DTIM_MAX
 	},
 #if CFG_SUPPORT_P2P_PREFERRED_FREQ_LIST
 	/* P2P get preferred freq list */
@@ -3875,9 +3889,10 @@ uint32_t wlanDownloadBufferBin(struct ADAPTER *prAdapter)
 			/* 1 <4> Send CMD with bin file content */
 			prGlueInfo = prAdapter->prGlueInfo;
 
-			/* Update contents in local table */
+#if (CONFIG_WLAN_SERVICE == 1)
 			kalMemCopy(uacEEPROMImage, pucConfigBuf,
 				   MAX_EEPROM_BUFFER_SIZE);
+#endif
 
 			/* copy to the command buffer */
 #if (CFG_FW_Report_Efuse_Address)
@@ -4015,9 +4030,10 @@ uint32_t wlanConnacDownloadBufferBin(struct ADAPTER
 		/* 1 <4> Send CMD with bin file content */
 		prGlueInfo = prAdapter->prGlueInfo;
 
-		/* Update contents in local table */
+#if (CONFIG_WLAN_SERVICE == 1)
 		kalMemCopy(uacEEPROMImage, pucConfigBuf,
 			   MAX_EEPROM_BUFFER_SIZE);
+#endif
 
 		if (u4ContentLen > MAX_EEPROM_BUFFER_SIZE)
 			goto label_exit;

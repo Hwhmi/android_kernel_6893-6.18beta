@@ -1,0 +1,120 @@
+# SPDX-License-Identifier: GPL-2.0
+# SPDX-FileCopyrightText: 2026 The LineageOS Project
+
+name: Release Queue
+
+on:
+  push:
+    branches:
+      - android17-6.18
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kernel-release-queue-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  update-queue:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      QUEUE_TAG: unreleased-queue
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Build categorized unreleased kernel changelog
+        run: |
+          python3 -B - "$RUNNER_TEMP/queue-notes.md" <<'PY'
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          out_path = Path(sys.argv[1])
+
+          def git(*args):
+              res = subprocess.run(["git", *args], capture_output=True, text=True)
+              return res.returncode, res.stdout.strip()
+
+          rc, prev_tag = git("describe", "--tags", "--abbrev=0", "--exclude", "unreleased-queue")
+          if rc == 0 and prev_tag:
+              rev_range = f"{prev_tag}..HEAD"
+              header = f"Accumulated kernel changes on `android17-6.18` since `{prev_tag}`."
+          else:
+              rev_range = "-n30"
+              header = "Accumulated kernel changes on `android17-6.18` (recent 30 commits; no published release tag yet)."
+
+          cmd = ["log", "--no-merges", "--pretty=format:%H\t%h\t%s"]
+          if rev_range == "-n30":
+              cmd.append("-n30")
+          else:
+              cmd.append(rev_range)
+          _, raw = git(*cmd)
+          commits = [line.split("\t", 2) for line in raw.splitlines() if line.strip()]
+
+          groups = [
+              ("Device Tree & Thermal", ("mindone/dts/", "mindone/modules/mtk_gpufreq", "mindone/modules/lvts")),
+              ("USB-C, Charging & Battery", ("mindone/modules/mtk_charger", "mindone/modules/mtk_battery", "mindone/modules/tcpci", "mindone/modules/musb", "mindone/modules/eta6965")),
+              ("GPU, Display & Media", ("mindone/modules/mali", "mindone/modules/mtk_drm", "mindone/modules/mtk_vcodec", "mindone/modules/mtk_jpeg", "mindone/modules/imgsensor")),
+              ("Wi-Fi, Modem & Connectivity", ("mindone/modules/wlan", "mindone/modules/wmt", "mindone/modules/ccci", "mindone/modules/pn553")),
+              ("Build, Kleaf & Tests", (".github/", "mindone/tests/", "mindone/BUILD.bazel", "mindone/gki-base.json", "docs/", "README.md")),
+          ]
+          buckets = {name: [] for name, _ in groups}
+          buckets["Other Changes"] = []
+
+          for full_sha, short_sha, subject in commits:
+              _, files_raw = git("diff-tree", "--no-commit-id", "--name-only", "-r", full_sha)
+              files = files_raw.splitlines()
+              placed = False
+              for name, prefixes in groups:
+                  if any(f.startswith(prefixes) for f in files):
+                      buckets[name].append(f"- {subject} (`{short_sha}`)")
+                      placed = True
+                      break
+              if not placed:
+                  buckets["Other Changes"].append(f"- {subject} (`{short_sha}`)")
+
+          lines = [
+              "# Unreleased Kernel Changes Queue",
+              "",
+              header,
+              "",
+              f"- Queue HEAD: `{git('rev-parse', '--short', 'HEAD')[1]}`",
+              f"- Pending commits: `{len(commits)}`",
+              "- Promotion path: trigger `Kernel Release` (`create_draft_release=true`) on GitHub Actions -> pair with ROM and verify on hardware -> publish.",
+              "",
+          ]
+          if not commits:
+              lines.append("_No unreleased commits since the latest tag._")
+          else:
+              for name, items in buckets.items():
+                  if not items:
+                      continue
+                  lines.append(f"## {name}")
+                  lines.append("")
+                  lines.extend(items)
+                  lines.append("")
+          out_path.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
+          PY
+
+      - name: Update rolling draft kernel queue
+        run: |
+          set -euo pipefail
+          DRAFT_ID="$(gh api "repos/${GITHUB_REPOSITORY}/releases" --paginate --jq '.[] | select(.draft == true and .tag_name == "unreleased-queue") | .id' | head -n 1 || true)"
+          if [ -n "$DRAFT_ID" ]; then
+            gh api --method PATCH "repos/${GITHUB_REPOSITORY}/releases/${DRAFT_ID}" \
+              -f name="Next kernel release queue (unreleased)" \
+              -F body=@"$RUNNER_TEMP/queue-notes.md" \
+              -F draft=true >/dev/null
+          else
+            gh release create "$QUEUE_TAG" \
+              --draft \
+              --target "$GITHUB_SHA" \
+              --title "Next kernel release queue (unreleased)" \
+              --notes-file "$RUNNER_TEMP/queue-notes.md" \
+              --repo "$GITHUB_REPOSITORY"
+          fi

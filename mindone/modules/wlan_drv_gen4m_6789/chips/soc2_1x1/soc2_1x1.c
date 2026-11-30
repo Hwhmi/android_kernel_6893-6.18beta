@@ -311,9 +311,9 @@ struct RX_DESC_OPS_T soc2_1x1RxDescOps = {
 
 #if CFG_SUPPORT_QA_TOOL
 struct ATE_OPS_T soc2_1x1AteOps = {
-	.setICapStart = connacSetICapStart,
-	.getICapStatus = connacGetICapStatus,
-	.getICapIQData = connacGetICapIQData,
+	.setICapStart = NULL,
+	.getICapStatus = NULL,
+	.getICapIQData = NULL,
 	.getRbistDataDumpEvent = nicExtEventICapIQData,
 	.u4Architech = 1,
 };

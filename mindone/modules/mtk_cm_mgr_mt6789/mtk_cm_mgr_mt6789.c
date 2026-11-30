@@ -262,8 +262,7 @@ static void cm_mgr_perf_platform_set_force_status(int enable)
 			} else {
 				cm_mgr_dram_opp = -1;
 				cm_mgr_set_dram_opp_base(cm_mgr_dram_opp);
-				icc_set_bw(cm_mgr_get_bw_path(), 0,
-						cm_mgr_perfs[cm_mgr_dram_opp]);
+				icc_set_bw(cm_mgr_get_bw_path(), 0, 0);
 				pm_qos_update_request_status = enable;
 				debounce_times_perf_down_force_local_set(-1);
 			}

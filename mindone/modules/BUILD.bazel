@@ -4,6 +4,7 @@ load(
     "//build/kernel/kleaf:kernel.bzl",
     "ddk_headers",
     "ddk_module",
+    "ddk_submodule",
     "kernel_module_group",
 )
 
@@ -72,7 +73,7 @@ ddk_module(
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "adapter_class",
     srcs = [
         "adapter_class/adapter_class.c",
@@ -82,7 +83,6 @@ ddk_module(
         "adapter_class/**/*.h",
         "adapter_class/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "include",
     ],
@@ -90,7 +90,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "archcounter_timesync",
     srcs = [
         "archcounter_timesync/archcounter_timesync.c",
@@ -100,7 +100,6 @@ ddk_module(
         "archcounter_timesync/**/*.h",
         "archcounter_timesync/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "archcounter_timesync",
     ],
@@ -108,7 +107,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "haptic_nv",
     srcs = [
         "haptic_nv/haptic_nv.c",
@@ -122,7 +121,6 @@ ddk_module(
         "haptic_nv/**/*.h",
         "haptic_nv/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "haptic_nv",
         "include",
@@ -131,7 +129,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "backlight_cooling",
     srcs = [
         "backlight_cooling/backlight_cooling.c",
@@ -141,7 +139,6 @@ ddk_module(
         "backlight_cooling/**/*.h",
         "backlight_cooling/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "backlight_cooling",
         "include/include",
@@ -149,11 +146,11 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":leds-mtk",
+        ":mindone_batch_l1_3",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "bt_drv_connac1x",
     srcs = [
         "bt_drv_connac1x/stp_chrdev_bt.c",
@@ -166,7 +163,6 @@ ddk_module(
         "bt_drv_connac1x/**/*.h",
         "bt_drv_connac1x/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "bt_drv_connac1x",
         "include/drivers/misc/mediatek/include/mt-plat",
@@ -191,7 +187,7 @@ ddk_module(
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "btif_drv",
     srcs = [
         "btif_drv/mtk_btif.c",
@@ -204,7 +200,6 @@ ddk_module(
         "btif_drv/**/*.h",
         "btif_drv/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "btif_drv",
     ],
@@ -219,18 +214,17 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "cache_parity",
     srcs = [
         "cache_parity/cache-parity.c",
     ],
     out = "cache_parity.ko",
-    kernel_build = "//common/mindone:mindone",
     copts = _MINDONE_COPTS,
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "cam_qos",
     srcs = [
         "cam_qos/cam_qos.c",
@@ -240,7 +234,6 @@ ddk_module(
         "cam_qos/**/*.h",
         "cam_qos/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "cam_qos",
         "include/drivers/misc/mediatek/mtk-interconnect",
@@ -258,7 +251,7 @@ ddk_module(
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "camera_dip_isp6s",
     srcs = [
         "camera_dip_isp6s/camera_dip.c",
@@ -268,7 +261,6 @@ ddk_module(
         "camera_dip_isp6s/**/*.h",
         "camera_dip_isp6s/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "camera_dip_isp6s",
         "include/drivers/misc/mediatek/mdp",
@@ -288,13 +280,13 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":cmdq_helper_inf",
-        ":mtk_cmdq_drv_ext",
+        ":mindone_batch_l1_3",
+        ":mindone_batch_l0_7",
         ":mtk_smi",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "camera_eeprom",
     srcs = [
         "camera_eeprom/eeprom_driver.c",
@@ -308,7 +300,6 @@ ddk_module(
         "camera_eeprom/**/*.h",
         "camera_eeprom/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "camera_eeprom",
         "include/drivers/misc/mediatek/imgsensor/inc",
@@ -319,7 +310,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "camera_fdvt_isp51",
     srcs = [
         "camera_fdvt_isp51/camera_fdvt.c",
@@ -329,7 +320,6 @@ ddk_module(
         "camera_fdvt_isp51/**/*.h",
         "camera_fdvt_isp51/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "camera_fdvt_isp51",
         "include/drivers/misc/mediatek/cmdq/mailbox",
@@ -343,14 +333,14 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":cmdq_sec_drv",
-        ":mtk_cmdq_drv_ext",
+        ":mindone_batch_l3_0",
+        ":mindone_batch_l0_7",
         ":mtk_sec_heap",
         ":mtk_smi",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "camera_isp",
     srcs = [
         "camera_isp/camera_isp.c",
@@ -360,7 +350,6 @@ ddk_module(
         "camera_isp/**/*.h",
         "camera_isp/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "camera_isp",
         "include/drivers/misc/mediatek/cam_timesync",
@@ -375,12 +364,12 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":archcounter_timesync",
-        ":cam_qos",
+        ":mindone_batch_l0_3",
+        ":mindone_batch_l1_3",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "camera_mem",
     srcs = [
         "camera_mem/camera_mem.c",
@@ -390,7 +379,6 @@ ddk_module(
         "camera_mem/**/*.h",
         "camera_mem/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "camera_mem",
         "include/drivers/dma-buf/heaps",
@@ -404,7 +392,7 @@ ddk_module(
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "camera_rsc_isp60",
     srcs = [
         "camera_rsc_isp60/engine_request.c",
@@ -415,7 +403,6 @@ ddk_module(
         "camera_rsc_isp60/**/*.h",
         "camera_rsc_isp60/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "include/drivers/misc/mediatek/cameraisp/rsc/isp_6s",
         "camera_rsc_isp60",
@@ -428,12 +415,12 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":mtk_cmdq_drv_ext",
+        ":mindone_batch_l0_7",
         ":mtk_smi",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "ccci_ccif",
     srcs = [
         "ccci_ccif/ccci_ringbuf.c",
@@ -444,7 +431,6 @@ ddk_module(
         "ccci_ccif/**/*.h",
         "ccci_ccif/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "ccci_ccif",
         "include/drivers/misc/mediatek/eccci/inc",
@@ -498,15 +484,15 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":ccci_ccif",
+        ":mindone_batch_l2_2",
         ":ccci_md_all",
         ":ccci_util_lib",
-        ":ccmni",
-        ":mtk_dvfsrc",
+        ":mindone_batch_l0_3",
+        ":mindone_batch_l0_6",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "ccci_fsm_scp",
     srcs = [
         "ccci_fsm_scp/ccci_fsm_scp.c",
@@ -516,7 +502,6 @@ ddk_module(
         "ccci_fsm_scp/**/*.h",
         "ccci_fsm_scp/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "ccci_fsm_scp",
         "include/drivers/misc/mediatek/eccci/inc",
@@ -609,10 +594,9 @@ ddk_module(
     deps = [
         ":mindone_headers",
         ":ccci_util_lib",
-        ":ccmni",
+        ":mindone_batch_l0_3",
         ":emi",
-        ":mtk_mdpm",
-        ":mtk_pbm",
+        ":mindone_batch_l0_5",
     ],
 )
 
@@ -650,7 +634,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "ccmni",
     srcs = [
         "ccmni/ccmni.c",
@@ -660,7 +644,6 @@ ddk_module(
         "ccmni/**/*.h",
         "ccmni/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "include",
         "ccmni",
@@ -673,7 +656,7 @@ ddk_module(
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "charger_class",
     srcs = [
         "charger_class/charger_class.c",
@@ -683,7 +666,6 @@ ddk_module(
         "charger_class/**/*.h",
         "charger_class/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "include",
     ],
@@ -691,7 +673,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "charger_cooling",
     srcs = [
         "charger_cooling/charger_cooling.c",
@@ -701,7 +683,6 @@ ddk_module(
         "charger_cooling/**/*.h",
         "charger_cooling/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "charger_cooling",
     ],
@@ -709,7 +690,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "clk_fmeter_mt6789",
     srcs = [
         "clk_fmeter_mt6789/clk_fmeter_mt6789_core.c",
@@ -720,7 +701,6 @@ ddk_module(
         "clk_fmeter_mt6789/**/*.h",
         "clk_fmeter_mt6789/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "clk_fmeter_mt6789",
         "include",
@@ -729,7 +709,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "clk_mt6789_audiosys",
     srcs = [
         "clk_mt6789_audiosys/clk_mt6789_audiosys.c",
@@ -739,7 +719,6 @@ ddk_module(
         "clk_mt6789_audiosys/**/*.h",
         "clk_mt6789_audiosys/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "clk_mt6789_audiosys",
         "include",
@@ -747,13 +726,13 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":clk_mtk_ack",
-        ":clk_mt6789",
+        ":mindone_batch_l0_7",
+        ":mindone_batch_l1_3",
         "//common/mindone:mindone_dt_bindings_common",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "clk_mt6789_bus",
     srcs = [
         "clk_mt6789_bus/clk_mt6789_bus.c",
@@ -763,7 +742,6 @@ ddk_module(
         "clk_mt6789_bus/**/*.h",
         "clk_mt6789_bus/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "clk_mt6789_bus",
         "include",
@@ -771,12 +749,12 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":clk_mtk_ack",
+        ":mindone_batch_l0_7",
         "//common/mindone:mindone_dt_bindings_common",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "clk_mt6789_cam",
     srcs = [
         "clk_mt6789_cam/clk_mt6789_cam.c",
@@ -786,7 +764,6 @@ ddk_module(
         "clk_mt6789_cam/**/*.h",
         "clk_mt6789_cam/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "clk_mt6789_cam",
         "include",
@@ -794,13 +771,13 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":clk_mtk_ack",
-        ":clk_mt6789",
+        ":mindone_batch_l0_7",
+        ":mindone_batch_l1_3",
         "//common/mindone:mindone_dt_bindings_common",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "clk_mt6789_i2c",
     srcs = [
         "clk_mt6789_i2c/clk_mt6789_i2c.c",
@@ -810,7 +787,6 @@ ddk_module(
         "clk_mt6789_i2c/**/*.h",
         "clk_mt6789_i2c/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "clk_mt6789_i2c",
         "include",
@@ -818,12 +794,12 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":clk_mtk_ack",
+        ":mindone_batch_l0_7",
         "//common/mindone:mindone_dt_bindings_common",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "clk_mt6789_img",
     srcs = [
         "clk_mt6789_img/clk_mt6789_img.c",
@@ -833,7 +809,6 @@ ddk_module(
         "clk_mt6789_img/**/*.h",
         "clk_mt6789_img/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "clk_mt6789_img",
         "include",
@@ -841,13 +816,13 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":clk_mtk_ack",
-        ":clk_mt6789",
+        ":mindone_batch_l0_7",
+        ":mindone_batch_l1_3",
         "//common/mindone:mindone_dt_bindings_common",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "clk_mt6789_impen",
     srcs = [
         "clk_mt6789_impen/clk_mt6789_impen.c",
@@ -857,7 +832,6 @@ ddk_module(
         "clk_mt6789_impen/**/*.h",
         "clk_mt6789_impen/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "clk_mt6789_impen",
         "include",
@@ -865,12 +839,12 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":clk_mtk_ack",
+        ":mindone_batch_l0_7",
         "//common/mindone:mindone_dt_bindings_common",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "clk_mt6789_mfgcfg",
     srcs = [
         "clk_mt6789_mfgcfg/clk_mt6789_mfgcfg.c",
@@ -880,7 +854,6 @@ ddk_module(
         "clk_mt6789_mfgcfg/**/*.h",
         "clk_mt6789_mfgcfg/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "clk_mt6789_mfgcfg",
         "include",
@@ -888,13 +861,13 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":clk_mtk_ack",
-        ":clk_mt6789",
+        ":mindone_batch_l0_7",
+        ":mindone_batch_l1_3",
         "//common/mindone:mindone_dt_bindings_common",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "clk_mt6789_mmsys",
     srcs = [
         "clk_mt6789_mmsys/clk_mt6789_mmsys.c",
@@ -904,7 +877,6 @@ ddk_module(
         "clk_mt6789_mmsys/**/*.h",
         "clk_mt6789_mmsys/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "clk_mt6789_mmsys",
         "include",
@@ -912,13 +884,13 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":clk_mtk_ack",
-        ":clk_mt6789",
+        ":mindone_batch_l0_7",
+        ":mindone_batch_l1_3",
         "//common/mindone:mindone_dt_bindings_common",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "clk_mt6789_vcodec",
     srcs = [
         "clk_mt6789_vcodec/clk_mt6789_vcodec.c",
@@ -928,7 +900,6 @@ ddk_module(
         "clk_mt6789_vcodec/**/*.h",
         "clk_mt6789_vcodec/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "clk_mt6789_vcodec",
         "include",
@@ -936,8 +907,8 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":clk_mtk_ack",
-        ":clk_mt6789",
+        ":mindone_batch_l0_7",
+        ":mindone_batch_l1_3",
         "//common/mindone:mindone_dt_bindings_common",
     ],
 )
@@ -971,7 +942,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "cmdq_helper_inf",
     srcs = [
         "cmdq_helper_inf/cmdq_helper_inf.c",
@@ -981,7 +952,6 @@ ddk_module(
         "cmdq_helper_inf/**/*.h",
         "cmdq_helper_inf/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "cmdq_helper_inf",
         "include/drivers/misc/mediatek/cmdq/mailbox",
@@ -993,11 +963,11 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":mtk_cmdq_drv_ext",
+        ":mindone_batch_l0_7",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "cmdq_platform_mt6789",
     srcs = [
         "cmdq_platform_mt6789/cmdq_platform_mt6789.c",
@@ -1007,7 +977,6 @@ ddk_module(
         "cmdq_platform_mt6789/**/*.h",
         "cmdq_platform_mt6789/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "cmdq_platform_mt6789",
         "include/include",
@@ -1018,11 +987,11 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":mtk_cmdq_drv_ext",
+        ":mindone_batch_l0_7",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "cmdq_sec_drv",
     srcs = [
         "cmdq_sec_drv/cmdq-sec-gp.c",
@@ -1035,7 +1004,6 @@ ddk_module(
         "cmdq_sec_drv/**/*.h",
         "cmdq_sec_drv/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "cmdq_sec_drv",
         "include/drivers/misc/mediatek/mmp",
@@ -1049,13 +1017,13 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":gz_tz_system",
-        ":mtk_cmdq_drv_ext",
+        ":mindone_batch_l2_2",
+        ":mindone_batch_l0_7",
         ":tkcore",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "connadp",
     srcs = [
         "connadp/common/connectivity_build_in_adapter.c",
@@ -1068,7 +1036,6 @@ ddk_module(
         "connadp/**/*.h",
         "connadp/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "connadp",
         "connadp/vendor-headers",
@@ -1088,7 +1055,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "cpudvfs",
     srcs = [
         "cpudvfs/eem-dbg-lite.c",
@@ -1100,7 +1067,6 @@ ddk_module(
         "cpudvfs/**/*.h",
         "cpudvfs/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "cpudvfs",
         "include/include",
@@ -1110,12 +1076,11 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_cpu_capacity",
     srcs = ["mtk_cpu_capacity/mtk_cpu_capacity.c"],
     hdrs = ["mtk_cpu_capacity/mtk_cpu_capacity.h"],
     out = "mtk_cpu_capacity.ko",
-    kernel_build = "//common/mindone:mindone",
     copts = _MINDONE_COPTS,
 )
 
@@ -1142,7 +1107,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "eta6965_charger",
     srcs = [
         "eta6965_charger/eta6965_charger.c",
@@ -1153,7 +1118,6 @@ ddk_module(
         "eta6965_charger/**/*.h",
         "eta6965_charger/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "eta6965_charger",
         "include",
@@ -1161,24 +1125,23 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":charger_class",
+        ":mindone_batch_l0_3",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "extcon_mtk_usb",
     srcs = [
         "extcon_mtk_usb/extcon_mtk_usb.c",
     ],
     out = "extcon_mtk_usb.ko",
-    kernel_build = "//common/mindone:mindone",
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "fhctl",
     srcs = [
         "fhctl/clk-fhctl.c",
@@ -1192,7 +1155,6 @@ ddk_module(
         "fhctl/**/*.h",
         "fhctl/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "include/drivers/misc/mediatek/mcupm",
         "fhctl",
@@ -1205,13 +1167,13 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":mcupm",
-        ":mtk_tinysys_ipi",
-        ":clk_mtk_ack",
+        ":mindone_batch_l3_0",
+        ":mindone_batch_l2_1",
+        ":mindone_batch_l0_7",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "flashlight",
     srcs = [
         "flashlight/flashlight-core.c",
@@ -1222,7 +1184,6 @@ ddk_module(
         "flashlight/**/*.h",
         "flashlight/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "flashlight",
         "include",
@@ -1231,7 +1192,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "flashlights-dummy-gpio",
     srcs = [
         "flashlights_dummy_gpio/flashlights-dummy-gpio.c",
@@ -1241,14 +1202,13 @@ ddk_module(
         "flashlights_dummy_gpio/**/*.h",
         "flashlights_dummy_gpio/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "flashlights_dummy_gpio",
     ],
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":flashlight",
+        ":mindone_batch_l0_6",
     ],
 )
 
@@ -1331,16 +1291,16 @@ ddk_module(
     deps = [
         ":mindone_headers",
         ":mediatek_drm",
-        ":mtk_gpu_hal",
-        ":mtk_gpu_qos",
+        ":mindone_batch_l0_5",
+        ":mindone_batch_l3_0",
         ":mtk_gpufreq_wrapper",
         ":mtk_gpufreq_mt6789",
-        ":mtk_tinysys_ipi",
+        ":mindone_batch_l2_1",
         ":sspm_v3",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "gps_drv_stp",
     srcs = [
         "gps_drv_stp/stp_chrdev_gps.c",
@@ -1354,7 +1314,6 @@ ddk_module(
         "gps_drv_stp/**/*.h",
         "gps_drv_stp/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "include/drivers/misc/mediatek/connectivity/common/common_main/include",
         "include/drivers/misc/mediatek/include/mt-plat",
@@ -1387,7 +1346,7 @@ ddk_module(
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "gps_pwr",
     srcs = [
         "gps_pwr/gps_pwr.c",
@@ -1397,7 +1356,6 @@ ddk_module(
         "gps_pwr/**/*.h",
         "gps_pwr/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "gps_pwr",
         "include",
@@ -1405,11 +1363,11 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":connadp",
+        ":mindone_batch_l0_7",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "gz_ipc_mod",
     srcs = [
         "gz_ipc_mod/trusty-ipc.c",
@@ -1419,7 +1377,6 @@ ddk_module(
         "gz_ipc_mod/**/*.h",
         "gz_ipc_mod/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "gz_ipc_mod",
         "include/drivers/misc/mediatek/geniezone/public",
@@ -1428,11 +1385,11 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":gz_trusty_mod",
+        ":mindone_batch_l0_6",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "gz_irq_mod",
     srcs = [
         "gz_irq_mod/trusty-irq.c",
@@ -1442,7 +1399,6 @@ ddk_module(
         "gz_irq_mod/**/*.h",
         "gz_irq_mod/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "gz_irq_mod",
         "include/drivers/misc/mediatek/geniezone/public",
@@ -1450,11 +1406,11 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":gz_trusty_mod",
+        ":mindone_batch_l0_6",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "gz_main_mod",
     srcs = [
         "gz_main_mod/gz_main.c",
@@ -1468,7 +1424,6 @@ ddk_module(
         "gz_main_mod/**/*.h",
         "gz_main_mod/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "gz_main_mod",
         "include/drivers/dma-buf/heaps",
@@ -1483,15 +1438,15 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":gz_ipc_mod",
-        ":gz_trusty_mod",
-        ":gz_tz_system",
+        ":mindone_batch_l1_3",
+        ":mindone_batch_l0_6",
+        ":mindone_batch_l2_2",
         ":mtk_sec_heap",
         ":trusted_mem",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "gz_trusty_mod",
     srcs = [
         "gz_trusty_mod/trusty.c",
@@ -1503,7 +1458,6 @@ ddk_module(
         "gz_trusty_mod/**/*.h",
         "gz_trusty_mod/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "gz_trusty_mod",
         "include/drivers/misc/mediatek/geniezone/public",
@@ -1520,7 +1474,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "gz_tz_system",
     srcs = [
         "gz_tz_system/tz_system.c",
@@ -1532,7 +1486,6 @@ ddk_module(
         "gz_tz_system/**/*.h",
         "gz_tz_system/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "gz_tz_system",
         "include/drivers/misc/mediatek/geniezone/public",
@@ -1548,13 +1501,13 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":gz_ipc_mod",
-        ":gz_trusty_mod",
+        ":mindone_batch_l1_3",
+        ":mindone_batch_l0_6",
         ":tkcore",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "gz_virtio_mod",
     srcs = [
         "gz_virtio_mod/trusty-virtio.c",
@@ -1565,7 +1518,6 @@ ddk_module(
         "gz_virtio_mod/**/*.h",
         "gz_virtio_mod/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "gz_virtio_mod",
         "include/drivers/misc/mediatek/geniezone/public",
@@ -1574,11 +1526,11 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":gz_trusty_mod",
+        ":mindone_batch_l0_6",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "hf_manager",
     srcs = [
         "hf_manager/hf_manager.c",
@@ -1588,7 +1540,6 @@ ddk_module(
         "hf_manager/**/*.h",
         "hf_manager/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "hf_manager",
         "include",
@@ -1628,11 +1579,11 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":mtk_disp_notify",
+        ":mindone_batch_l0_4",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "i2c_mt65xx",
     srcs = [
         "i2c_mt65xx/i2c_mt65xx.c",
@@ -1642,7 +1593,6 @@ ddk_module(
         "i2c_mt65xx/**/*.h",
         "i2c_mt65xx/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "i2c_mt65xx",
     ],
@@ -1705,11 +1655,11 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":i2c_mt65xx",
+        ":mindone_batch_l0_4",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "iommu_debug",
     srcs = [
         "iommu_debug/iommu_debug.c",
@@ -1719,7 +1669,6 @@ ddk_module(
         "iommu_debug/**/*.h",
         "iommu_debug/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "iommu_debug",
         "include/drivers/iommu",
@@ -1740,7 +1689,7 @@ ddk_module(
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "iommu_gz",
     srcs = [
         "iommu_gz/iommu_pseudo.c",
@@ -1751,7 +1700,6 @@ ddk_module(
         "iommu_gz/**/*.h",
         "iommu_gz/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "iommu_gz",
         "include/drivers/misc/mediatek/include/mt-plat",
@@ -1767,12 +1715,12 @@ ddk_module(
     deps = [
         ":mindone_headers",
         ":mindone_dt_bindings",
-        ":gz_tz_system",
+        ":mindone_batch_l2_2",
         ":mtk_smi",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "iommu_secure",
     srcs = [
         "iommu_secure/iommu_secure.c",
@@ -1782,7 +1730,6 @@ ddk_module(
         "iommu_secure/**/*.h",
         "iommu_secure/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "iommu_secure",
         "include/drivers/iommu",
@@ -1797,7 +1744,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "leds-mtk",
     srcs = [
         "leds_mtk/leds-mtk.c",
@@ -1807,7 +1754,6 @@ ddk_module(
         "leds_mtk/**/*.h",
         "leds_mtk/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "leds_mtk",
         "include/include",
@@ -1815,11 +1761,11 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":mtk_disp_notify",
+        ":mindone_batch_l0_4",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "leds_mtk_disp",
     srcs = [
         "leds_mtk_disp/leds_mtk_disp.c",
@@ -1829,7 +1775,6 @@ ddk_module(
         "leds_mtk_disp/**/*.h",
         "leds_mtk_disp/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "leds_mtk_disp",
         "include/include",
@@ -1838,13 +1783,13 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":leds-mtk",
+        ":mindone_batch_l1_3",
         ":mediatek_drm",
-        ":mtk_panel_ext",
+        ":mindone_batch_l0_5",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "log_store",
     srcs = [
         "log_store/log_store.c",
@@ -1854,7 +1799,6 @@ ddk_module(
         "log_store/**/*.h",
         "log_store/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "log_store",
     ],
@@ -2128,15 +2072,15 @@ ddk_module(
     deps = [
         ":mindone_headers",
         ":ged",
-        ":mtk_gpu_hal",
-        ":mtk_gpu_qos",
+        ":mindone_batch_l0_5",
+        ":mindone_batch_l3_0",
         ":mtk_gpufreq_wrapper",
         ":sspm_v3",
         ":mtk_qos",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mcupm",
     srcs = [
         "mcupm/mcupm_driver.c",
@@ -2146,7 +2090,6 @@ ddk_module(
         "mcupm/**/*.h",
         "mcupm/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mcupm",
         "include/include/linux/soc/mediatek",
@@ -2155,12 +2098,12 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":mtk_mbox",
-        ":mtk_tinysys_ipi",
+        ":mindone_batch_l0_5",
+        ":mindone_batch_l2_1",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "md_cooling_all",
     srcs = [
         "md_cooling_all/src/md_cooling.c",
@@ -2171,7 +2114,6 @@ ddk_module(
         "md_cooling_all/**/*.h",
         "md_cooling_all/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "md_cooling_all",
         "include/drivers/misc/mediatek/include/mt-plat",
@@ -2234,9 +2176,9 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":cmdq_helper_inf",
-        ":cmdq_sec_drv",
-        ":mtk_cmdq_drv_ext",
+        ":mindone_batch_l1_3",
+        ":mindone_batch_l3_0",
+        ":mindone_batch_l0_7",
         ":mtk_icc_core",
         ":mtk_sec_heap",
         ":mtk_smi",
@@ -2298,11 +2240,6 @@ ddk_module(
         "mediatek_drm_v2/mtk_disp_inlinerotate.c",
         "mediatek_drm_v2/mtk_mmlsys_bypass_mode.c",
         "mediatek_drm_v2/platform/mtk_drm_6789.c",
-        "mediatek_drm_v2/mtk_dp_intf.c",
-        "mediatek_drm_v2/mtk_dp.c",
-        "mediatek_drm_v2/mtk_dp_hal.c",
-        "mediatek_drm_v2/mtk_dp_debug.c",
-        "mediatek_drm_v2/mtk_disp_bdg.c",
     ],
     out = "mediatek_drm.ko",
     hdrs = glob([
@@ -2349,32 +2286,14 @@ ddk_module(
     deps = [
         ":mindone_headers",
         ":mindone_mml_headers",
-        ":cmdq_helper_inf",
+        ":mindone_batch_l1_3",
         ":mmqos_common",
-        ":mtk_cmdq_drv_ext",
-        ":mtk_disp_notify",
+        ":mindone_batch_l0_7",
+        ":mindone_batch_l0_4",
         ":mtk_icc_core",
-        ":mtk_panel_ext",
+        ":mindone_batch_l0_5",
         ":mtk_smi",
-        ":mtk_sync",
-    ],
-)
-
-ddk_module(
-    name = "mindone_ufs_screen",
-    srcs = [
-        "mindone_ufs_screen/mindone_ufs_screen.c",
-    ],
-    out = "mindone_ufs_screen.ko",
-    hdrs = glob([
-        "mindone_ufs_screen/**/*.h",
-        "mindone_ufs_screen/**/.gitkeep",
-    ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
-    copts = _MINDONE_COPTS,
-    deps = [
-        ":mindone_headers",
-        ":mtk_disp_notify",
+        ":mindone_batch_l0_6",
     ],
 )
 
@@ -2412,15 +2331,15 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":mtk_dramc",
+        ":mindone_batch_l0_6",
         ":mtk_icc_core",
-        ":mtk_mmdvfs",
-        ":mtk_mmdvfs_debug",
+        ":mindone_batch_l0_7",
+        ":mindone_batch_l0_5",
         ":mtk_smi",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mmqos_mt6789",
     srcs = [
         "mmqos_mt6789/mmqos_mt6789.c",
@@ -2430,7 +2349,6 @@ ddk_module(
         "mmqos_mt6789/**/*.h",
         "mmqos_mt6789/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mmqos_mt6789",
         "include/drivers/misc/mediatek/mtk-interconnect",
@@ -2447,7 +2365,7 @@ ddk_module(
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mt6358_accdet",
     srcs = [
         "mt6358_accdet/mt6358_accdet.c",
@@ -2457,7 +2375,6 @@ ddk_module(
         "mt6358_accdet/**/*.h",
         "mt6358_accdet/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mt6358_accdet",
         "include/sound/soc/mediatek/common",
@@ -2467,11 +2384,11 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":extcon_mtk_usb",
+        ":mindone_batch_l0_4",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mt6358_battery",
     srcs = [
         "mt6358_battery/mtk_battery_coulomb_service.c",
@@ -2485,7 +2402,6 @@ ddk_module(
         "mt6358_battery/**/*.h",
         "mt6358_battery/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mt6358_battery",
         "include",
@@ -2497,11 +2413,11 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":pmic_lbat_service",
+        ":mindone_batch_l0_6",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mt6358_regulator",
     srcs = [
         "mt6358_regulator/mt6358_regulator.c",
@@ -2511,7 +2427,6 @@ ddk_module(
         "mt6358_regulator/**/*.h",
         "mt6358_regulator/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mt6358_regulator",
     ],
@@ -2519,7 +2434,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mt635x_auxadc",
     srcs = [
         "mt635x_auxadc/mt635x_auxadc.c",
@@ -2529,7 +2444,6 @@ ddk_module(
         "mt635x_auxadc/**/*.h",
         "mt635x_auxadc/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mt635x_auxadc",
     ],
@@ -2537,7 +2451,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mt6397",
     srcs = [
         "mt6397/mt6397-core.c",
@@ -2549,7 +2463,6 @@ ddk_module(
         "mt6397/**/*.h",
         "mt6397/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mt6397",
     ],
@@ -2557,7 +2470,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mt6577_auxadc",
     srcs = [
         "mt6577_auxadc/mt6577_auxadc.c",
@@ -2567,7 +2480,6 @@ ddk_module(
         "mt6577_auxadc/**/*.h",
         "mt6577_auxadc/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mt6577_auxadc",
     ],
@@ -2578,7 +2490,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mt6789_dcm",
     srcs = [
         "mt6789_dcm/mt6789_dcm_internal.c",
@@ -2589,7 +2501,6 @@ ddk_module(
         "mt6789_dcm/**/*.h",
         "mt6789_dcm/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mt6789_dcm",
         "include/include/linux/soc/mediatek",
@@ -2598,11 +2509,11 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":mtk_dcm",
+        ":mindone_batch_l0_4",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mt6789_mt6366",
     srcs = [
         "mt6789_mt6366/mt6789_mt6366.c",
@@ -2612,7 +2523,6 @@ ddk_module(
         "mt6789_mt6366/**/*.h",
         "mt6789_mt6366/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mt6789_mt6366",
         "include/sound/soc/mediatek/mt6789",
@@ -2626,9 +2536,8 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":mtk_sp_spk_amp",
+        ":mindone_batch_l0_5",
         ":snd_soc_aw87xxx",
-        ":snd_soc_mt6366",
         ":snd_soc_mt6789_afe",
     ],
 )
@@ -2685,7 +2594,7 @@ ddk_module(
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk-lpm-dbg-mt6789",
     srcs = [
         "mtk_lpm_dbg_mt6789/dbg_init.c",
@@ -2699,7 +2608,6 @@ ddk_module(
         "mtk_lpm_dbg_mt6789/**/*.h",
         "mtk_lpm_dbg_mt6789/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_lpm_dbg_mt6789",
         "include/include",
@@ -2748,7 +2656,7 @@ ddk_headers(
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk-vcu",
     srcs = [
         "mtk_vcu_v2/mtk_vcu.c",
@@ -2759,7 +2667,6 @@ ddk_module(
         "mtk_vcu_v2/**/*.h",
         "mtk_vcu_v2/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_vcu_v2",
         "include/drivers/misc/mediatek/smi",
@@ -2782,15 +2689,14 @@ ddk_module(
     deps = [
         ":mindone_video_v2_headers",
         ":mindone_headers",
-        ":cmdq_sec_drv",
-        ":iommu_gz",
-        ":mtk_cmdq_drv_ext",
+        ":mindone_batch_l3_0",
+        ":mindone_batch_l0_7",
         ":mtk_sec_heap",
-        ":mtk_vcodec_common",
+        ":mindone_batch_l0_6",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_afe_external",
     srcs = [
         "mtk_afe_external/mtk_afe_external.c",
@@ -2800,7 +2706,6 @@ ddk_module(
         "mtk_afe_external/**/*.h",
         "mtk_afe_external/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_afe_external",
         "include",
@@ -2809,7 +2714,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_battery_oc_throttling",
     srcs = [
         "mtk_battery_oc_throttling/mtk_battery_oc_throttling.c",
@@ -2819,7 +2724,6 @@ ddk_module(
         "mtk_battery_oc_throttling/**/*.h",
         "mtk_battery_oc_throttling/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_battery_oc_throttling",
     ],
@@ -2827,7 +2731,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_boot_common",
     srcs = [
         "mtk_boot_common/mtk_boot_common.c",
@@ -2837,7 +2741,6 @@ ddk_module(
         "mtk_boot_common/**/*.h",
         "mtk_boot_common/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "include",
     ],
@@ -2845,7 +2748,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_bp_thl",
     srcs = [
         "mtk_bp_thl/mtk_bp_thl.c",
@@ -2855,7 +2758,6 @@ ddk_module(
         "mtk_bp_thl/**/*.h",
         "mtk_bp_thl/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_bp_thl",
     ],
@@ -2863,7 +2765,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_btcvsd",
     srcs = [
         "mtk_btcvsd/mtk_btcvsd.c",
@@ -2873,7 +2775,6 @@ ddk_module(
         "mtk_btcvsd/**/*.h",
         "mtk_btcvsd/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_btcvsd",
         "include",
@@ -2882,7 +2783,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_charger_algorithm_class",
     srcs = [
         "mtk_charger_algorithm_class/mtk_charger_algorithm_class.c",
@@ -2892,7 +2793,6 @@ ddk_module(
         "mtk_charger_algorithm_class/**/*.h",
         "mtk_charger_algorithm_class/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_charger_algorithm_class",
         "include",
@@ -2946,14 +2846,12 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":adapter_class",
-        ":charger_class",
-        ":mtk_charger_algorithm_class",
-        ":mtk_disp_notify",
+        ":mindone_batch_l0_3",
+        ":mindone_batch_l0_4",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_chg_det",
     srcs = [
         "mtk_chg_det/adapter.c",
@@ -2964,7 +2862,6 @@ ddk_module(
         "mtk_chg_det/**/*.h",
         "mtk_chg_det/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_chg_det",
     ],
@@ -2972,7 +2869,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_cm_ipi",
     srcs = [
         "mtk_cm_ipi/mtk_cm_ipi.c",
@@ -2982,7 +2879,6 @@ ddk_module(
         "mtk_cm_ipi/**/*.h",
         "mtk_cm_ipi/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_cm_ipi",
         "include/drivers/misc/mediatek/tinysys_scmi",
@@ -2990,11 +2886,11 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":tinysys_scmi",
+        ":mindone_batch_l0_6",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_cm_mgr",
     srcs = [
         "mtk_cm_mgr/mtk_cm_mgr_common.c",
@@ -3004,7 +2900,6 @@ ddk_module(
         "mtk_cm_mgr/**/*.h",
         "mtk_cm_mgr/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_cm_mgr",
         "include/drivers/gpu/drm/mediatek/mediatek_v2",
@@ -3015,12 +2910,12 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":mtk_cm_ipi",
-        ":mtk_disp_notify",
+        ":mindone_batch_l1_3",
+        ":mindone_batch_l0_4",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_cm_mgr_mt6789",
     srcs = [
         "mtk_cm_mgr_mt6789/mtk_cm_mgr_mt6789.c",
@@ -3030,7 +2925,6 @@ ddk_module(
         "mtk_cm_mgr_mt6789/**/*.h",
         "mtk_cm_mgr_mt6789/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_cm_mgr_mt6789",
         "include/drivers/misc/mediatek/include/mt-plat",
@@ -3043,14 +2937,13 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":mtk_cm_ipi",
-        ":mtk_cm_mgr",
-        ":mtk_dramc",
-        ":mtk_dvfsrc",
+        ":mindone_batch_l1_3",
+        ":mindone_batch_l2_1",
+        ":mindone_batch_l0_6",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_cmdq_drv_ext",
     srcs = [
         "mtk_cmdq_drv_ext/mtk-cmdq-mailbox-ext.c",
@@ -3062,7 +2955,6 @@ ddk_module(
         "mtk_cmdq_drv_ext/**/*.h",
         "mtk_cmdq_drv_ext/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_cmdq_drv_ext",
         "include/drivers/misc/mediatek/iommu",
@@ -3082,7 +2974,7 @@ ddk_module(
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_cpu_power_throttling",
     srcs = [
         "mtk_cpu_power_throttling/mtk_cpu_power_throttling.c",
@@ -3092,7 +2984,6 @@ ddk_module(
         "mtk_cpu_power_throttling/**/*.h",
         "mtk_cpu_power_throttling/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_cpu_power_throttling",
     ],
@@ -3104,13 +2995,13 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":mtk_battery_oc_throttling",
-        ":mtk_bp_thl",
-        ":mtk_low_battery_throttling",
+        ":mindone_batch_l0_4",
+        ":mindone_batch_l0_5",
+        ":mindone_batch_l1_3",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_dcm",
     srcs = [
         "mtk_dcm/mtk_dcm.c",
@@ -3120,7 +3011,6 @@ ddk_module(
         "mtk_dcm/**/*.h",
         "mtk_dcm/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_dcm",
         "include/drivers/misc/mediatek/dcm/include",
@@ -3129,7 +3019,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_disp_notify",
     srcs = [
         "mtk_disp_notify/mtk_disp_notify.c",
@@ -3139,7 +3029,6 @@ ddk_module(
         "mtk_disp_notify/**/*.h",
         "mtk_disp_notify/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_disp_notify",
         "include",
@@ -3154,7 +3043,7 @@ ddk_module(
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_disp_sec",
     srcs = [
         "mtk_disp_sec/mtk_disp_sec.c",
@@ -3164,7 +3053,6 @@ ddk_module(
         "mtk_disp_sec/**/*.h",
         "mtk_disp_sec/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_disp_sec",
         "include/drivers/misc/mediatek/cmdq/mailbox",
@@ -3182,14 +3070,14 @@ ddk_module(
     deps = [
         ":mindone_headers",
         ":mindone_mml_headers",
-        ":cmdq_sec_drv",
+        ":mindone_batch_l3_0",
         ":mediatek_drm",
-        ":mtk_cmdq_drv_ext",
+        ":mindone_batch_l0_7",
         ":mtk_sec_heap",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_dramc",
     srcs = [
         "mtk_dramc/dramc.c",
@@ -3200,7 +3088,6 @@ ddk_module(
         "mtk_dramc/**/*.h",
         "mtk_dramc/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_dramc",
         "include/include",
@@ -3209,7 +3096,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_dvfsrc",
     srcs = [
         "mtk_dvfsrc/mtk_dvfsrc.c",
@@ -3219,7 +3106,6 @@ ddk_module(
         "mtk_dvfsrc/**/*.h",
         "mtk_dvfsrc/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_dvfsrc",
         "include/include",
@@ -3231,7 +3117,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_dvfsrc_devfreq",
     srcs = [
         "mtk_dvfsrc_devfreq/mtk_dvfsrc_devfreq.c",
@@ -3241,7 +3127,6 @@ ddk_module(
         "mtk_dvfsrc_devfreq/**/*.h",
         "mtk_dvfsrc_devfreq/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_dvfsrc_devfreq",
         "include/include",
@@ -3253,7 +3138,7 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":mtk_dvfsrc",
+        ":mindone_batch_l0_6",
     ],
 )
 
@@ -3296,12 +3181,11 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":mtk_dramc",
-        ":mtk_dvfsrc",
+        ":mindone_batch_l0_6",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_socinfo",
     srcs = [
         "mtk_socinfo/mtk_socinfo.c",
@@ -3311,7 +3195,6 @@ ddk_module(
         "mtk_socinfo/**/*.h",
         "mtk_socinfo/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_socinfo",
     ],
@@ -3319,7 +3202,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_dvfsrc_regulator",
     srcs = [
         "mtk_dvfsrc_regulator/mtk_dvfsrc_regulator.c",
@@ -3329,7 +3212,6 @@ ddk_module(
         "mtk_dvfsrc_regulator/**/*.h",
         "mtk_dvfsrc_regulator/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_dvfsrc_regulator",
         "include/include",
@@ -3341,11 +3223,11 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":mtk_dvfsrc",
+        ":mindone_batch_l0_6",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_dvfsrc_start",
     srcs = [
         "mtk_dvfsrc_start/mtk_dvfsrc_start.c",
@@ -3355,7 +3237,6 @@ ddk_module(
         "mtk_dvfsrc_start/**/*.h",
         "mtk_dvfsrc_start/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_dvfsrc_start",
     ],
@@ -3363,7 +3244,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_dynamic_loading_throttling",
     srcs = [
         "mtk_dynamic_loading_throttling/mtk_dynamic_loading_throttling.c",
@@ -3373,7 +3254,6 @@ ddk_module(
         "mtk_dynamic_loading_throttling/**/*.h",
         "mtk_dynamic_loading_throttling/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_dynamic_loading_throttling",
     ],
@@ -3384,7 +3264,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_emi",
     srcs = [
         "mtk_emi/mtk_emi.c",
@@ -3394,7 +3274,6 @@ ddk_module(
         "mtk_emi/**/*.h",
         "mtk_emi/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "include/include",
         "mtk_emi",
@@ -3406,11 +3285,11 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":mtk_dvfsrc",
+        ":mindone_batch_l0_6",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_gpu_hal",
     srcs = [
         "mtk_gpu_hal/mtk_gpu_utility.c",
@@ -3420,7 +3299,6 @@ ddk_module(
         "mtk_gpu_hal/**/*.h",
         "mtk_gpu_hal/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_gpu_hal",
         "include/drivers/gpu/mediatek",
@@ -3433,7 +3311,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_gpu_qos",
     srcs = [
         "mtk_gpu_qos/gpu_bm.c",
@@ -3443,26 +3321,28 @@ ddk_module(
         "mtk_gpu_qos/**/*.h",
         "mtk_gpu_qos/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_gpu_qos",
         "include/drivers/gpu/mediatek/gpufreq",
         "include/drivers/gpu/mediatek",
         "include",
         "mtk_qos",
+        "include/drivers/misc/mediatek/include/mt-plat",
         "include/drivers/misc/mediatek/tinysys_scmi",
         "include/drivers/misc/mediatek/sspm/v3",
     ],
     local_defines = [
         "CONFIG_MTK_GPUFREQ_V2=1",
         "CONFIG_MTK_QOS_FRAMEWORK=1",
+        "CONFIG_MTK_DVFSRC=1",
         "MTK_SCMI",
         "CONFIG_MTK_TINYSYS_SSPM_V3=1",
     ],
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":mtk_gpu_hal",
+        ":mindone_batch_l0_6",
+        ":mindone_batch_l0_5",
         ":mtk_gpufreq_wrapper",
         ":mtk_qos",
     ],
@@ -3493,8 +3373,8 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":clk_fmeter_mt6789",
-        ":mtk_gpu_hal",
+        ":mindone_batch_l0_6",
+        ":mindone_batch_l0_5",
         ":mtk_gpufreq_wrapper",
     ],
 )
@@ -3524,7 +3404,7 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":mtk_gpu_hal",
+        ":mindone_batch_l0_5",
     ],
 )
 
@@ -3550,7 +3430,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_iommu",
     srcs = [
         "mtk_iommu/mtk_iommu.c",
@@ -3560,7 +3440,6 @@ ddk_module(
         "mtk_iommu/**/*.h",
         "mtk_iommu/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_iommu",
         "include/drivers/leds",
@@ -3582,8 +3461,8 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":iommu_debug",
-        ":iommu_secure",
+        ":mindone_batch_l0_4",
+        ":mindone_batch_l0_5",
     ],
 )
 
@@ -3617,7 +3496,7 @@ ddk_module(
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_kpd",
     srcs = [
         "mtk_kpd/mtk_kpd.c",
@@ -3627,7 +3506,6 @@ ddk_module(
         "mtk_kpd/**/*.h",
         "mtk_kpd/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_kpd",
         "include",
@@ -3636,7 +3514,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_low_battery_throttling",
     srcs = [
         "mtk_low_battery_throttling/mtk_low_battery_throttling.c",
@@ -3646,7 +3524,6 @@ ddk_module(
         "mtk_low_battery_throttling/**/*.h",
         "mtk_low_battery_throttling/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_low_battery_throttling",
     ],
@@ -3656,7 +3533,7 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":pmic_lbat_service",
+        ":mindone_batch_l0_6",
     ],
 )
 
@@ -3699,7 +3576,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_lpm_plat_v1",
     srcs = [
         "mtk_lpm_plat_v1/lpm_plat.c",
@@ -3711,7 +3588,6 @@ ddk_module(
         "mtk_lpm_plat_v1/**/*.h",
         "mtk_lpm_plat_v1/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_lpm_plat_v1",
         "include/include",
@@ -3730,7 +3606,7 @@ ddk_module(
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_mbox",
     srcs = [
         "mtk_mbox/mtk_mbox.c",
@@ -3740,7 +3616,6 @@ ddk_module(
         "mtk_mbox/**/*.h",
         "mtk_mbox/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_mbox",
         "include/include",
@@ -3749,7 +3624,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_mbox_mailbox",
     srcs = [
         "mtk_mbox_mailbox/mtk_mbox_mailbox.c",
@@ -3759,7 +3634,6 @@ ddk_module(
         "mtk_mbox_mailbox/**/*.h",
         "mtk_mbox_mailbox/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_mbox_mailbox",
     ],
@@ -3767,7 +3641,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_md_power_throttling",
     srcs = [
         "mtk_md_power_throttling/mtk_md_power_throttling.c",
@@ -3777,7 +3651,6 @@ ddk_module(
         "mtk_md_power_throttling/**/*.h",
         "mtk_md_power_throttling/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_md_power_throttling",
         "include/drivers/misc/mediatek/include/mt-plat",
@@ -3791,13 +3664,13 @@ ddk_module(
     deps = [
         ":ccci_md_all",
         ":mindone_headers",
-        ":mtk_battery_oc_throttling",
-        ":mtk_low_battery_throttling",
-        ":pmic_lbat_service",
+        ":mindone_batch_l0_4",
+        ":mindone_batch_l1_3",
+        ":mindone_batch_l0_6",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_mdpm",
     srcs = [
         "mtk_mdpm/mtk_mdpm.c",
@@ -3807,7 +3680,6 @@ ddk_module(
         "mtk_mdpm/**/*.h",
         "mtk_mdpm/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_mdpm",
         "include/drivers/misc/mediatek/include/mt-plat",
@@ -3817,7 +3689,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_mmdvfs",
     srcs = [
         "mtk_mmdvfs/mtk_mmdvfs.c",
@@ -3827,7 +3699,6 @@ ddk_module(
         "mtk_mmdvfs/**/*.h",
         "mtk_mmdvfs/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_mmdvfs",
         "include/drivers/misc/mediatek",
@@ -3843,7 +3714,7 @@ ddk_module(
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_mmdvfs_debug",
     srcs = [
         "mtk_mmdvfs_debug/mtk_mmdvfs_debug.c",
@@ -3853,7 +3724,6 @@ ddk_module(
         "mtk_mmdvfs_debug/**/*.h",
         "mtk_mmdvfs_debug/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_mmdvfs_debug",
     ],
@@ -3861,7 +3731,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_panel_ext",
     srcs = [
         "mtk_panel_ext/mtk_panel_ext.c",
@@ -3871,7 +3741,6 @@ ddk_module(
         "mtk_panel_ext/**/*.h",
         "mtk_panel_ext/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_panel_ext",
         "include",
@@ -3886,7 +3755,7 @@ ddk_module(
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_pbm",
     srcs = [
         "mtk_pbm/mtk_pbm.c",
@@ -3896,7 +3765,6 @@ ddk_module(
         "mtk_pbm/**/*.h",
         "mtk_pbm/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_pbm",
         "include/drivers/misc/mediatek/include/mt-plat",
@@ -3908,7 +3776,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_pd_adapter",
     srcs = [
         "mtk_pd_adapter/mtk_pd_adapter.c",
@@ -3918,17 +3786,16 @@ ddk_module(
         "mtk_pd_adapter/**/*.h",
         "mtk_pd_adapter/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_pd_adapter",
     ],
     copts = _MINDONE_COPTS,
     deps = [
-        ":adapter_class",
+        ":mindone_batch_l0_3",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_pd_charging",
     srcs = [
         "mtk_pd_charging/mtk_pd.c",
@@ -3939,7 +3806,6 @@ ddk_module(
         "mtk_pd_charging/**/*.h",
         "mtk_pd_charging/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_pd_charging",
         "include",
@@ -3951,14 +3817,13 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":adapter_class",
-        ":charger_class",
-        ":mtk_charger_algorithm_class",
+        ":mindone_batch_l0_3",
+        ":mindone_batch_l0_4",
         ":mtk_charger_framework",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_pm_domains_ack",
     srcs = [
         "mtk_pm_domains_ack/mtk-pm-domains.c",
@@ -3968,7 +3833,6 @@ ddk_module(
         "mtk_pm_domains_ack/**/*.h",
         "mtk_pm_domains_ack/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_pm_domains_ack",
     ],
@@ -3979,7 +3843,7 @@ ddk_module(
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_pmic_keys",
     srcs = [
         "mtk_pmic_keys/mtk_pmic_keys.c",
@@ -3989,7 +3853,6 @@ ddk_module(
         "mtk_pmic_keys/**/*.h",
         "mtk_pmic_keys/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_pmic_keys",
     ],
@@ -3997,7 +3860,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_pmic_wrap_ack",
     srcs = [
         "mtk_pmic_wrap_ack/mtk-pmic-wrap.c",
@@ -4007,7 +3870,6 @@ ddk_module(
         "mtk_pmic_wrap_ack/**/*.h",
         "mtk_pmic_wrap_ack/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_pmic_wrap_ack",
     ],
@@ -4047,11 +3909,11 @@ ddk_module(
         ":mindone_headers",
         ":sspm_v3",
         ":mmqos_common",
-        ":tinysys_scmi",
+        ":mindone_batch_l0_6",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_rpmsg_mbox",
     srcs = [
         "mtk_rpmsg_mbox/mtk_rpmsg_mbox.c",
@@ -4061,7 +3923,6 @@ ddk_module(
         "mtk_rpmsg_mbox/**/*.h",
         "mtk_rpmsg_mbox/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_rpmsg_mbox",
         "include/include",
@@ -4069,7 +3930,7 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":mtk_mbox",
+        ":mindone_batch_l0_5",
     ],
 )
 
@@ -4106,9 +3967,9 @@ ddk_module(
     ],
     deps = [
         ":mindone_headers",
-        ":iommu_gz",
+        ":mindone_batch_l3_0",
         ":trusted_mem",
-        ":mtk_iommu",
+        ":mindone_batch_l1_3",
         "//common/mindone:mindone_dt_bindings_common",
     ],
 )
@@ -4141,7 +4002,7 @@ ddk_module(
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_sp_spk_amp",
     srcs = [
         "mtk_sp_spk_amp/mtk_sp_spk_amp.c",
@@ -4151,7 +4012,6 @@ ddk_module(
         "mtk_sp_spk_amp/**/*.h",
         "mtk_sp_spk_amp/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_sp_spk_amp",
         "include",
@@ -4160,7 +4020,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_ssc",
     srcs = [
         "mtk_ssc/ssc_module.c",
@@ -4170,7 +4030,6 @@ ddk_module(
         "mtk_ssc/**/*.h",
         "mtk_ssc/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_ssc",
         "include/drivers/misc/mediatek/include",
@@ -4179,11 +4038,11 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":tinysys_scmi",
+        ":mindone_batch_l0_6",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_sync",
     srcs = [
         "mtk_sync/mtk_sync.c",
@@ -4193,7 +4052,6 @@ ddk_module(
         "mtk_sync/**/*.h",
         "mtk_sync/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_sync",
         "include",
@@ -4208,7 +4066,7 @@ ddk_module(
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_tinysys_ipi",
     srcs = [
         "mtk_tinysys_ipi/mtk_tinysys_ipi.c",
@@ -4218,7 +4076,6 @@ ddk_module(
         "mtk_tinysys_ipi/**/*.h",
         "mtk_tinysys_ipi/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_tinysys_ipi",
         "include/include",
@@ -4226,12 +4083,12 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":mtk_mbox",
-        ":mtk_rpmsg_mbox",
+        ":mindone_batch_l0_5",
+        ":mindone_batch_l1_3",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_vcodec_common",
     srcs = [
         "mtk_vcodec_dec_v2/common/mtk_vcodec_intr.c",
@@ -4242,7 +4099,6 @@ ddk_module(
         "mtk_vcodec_dec_v2/common/**/*.h",
         "mtk_vcodec_dec_v2/common/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_vcodec_dec_v2/common",
         "include/drivers/media/platform/mtk-vcu",
@@ -4268,7 +4124,10 @@ ddk_module(
         "CONFIG_VIDEO_MEDIATEK_VCU=1",
     ],
     copts = _MINDONE_COPTS,
-    deps = [":mindone_headers", ":mindone_video_v2_headers"],
+    deps = [
+        ":mindone_headers",
+        ":mindone_video_v2_headers",
+    ],
 )
 
 ddk_module(
@@ -4322,11 +4181,11 @@ ddk_module(
     deps = [
         ":mindone_video_v2_headers",
         ":mindone_headers",
-        ":iommu_gz",
+        ":mindone_batch_l3_0",
         ":mtk_sec_heap",
         ":mtk_smi",
-        ":mtk_tinysys_ipi",
-        ":mtk_vcodec_common",
+        ":mindone_batch_l2_1",
+        ":mindone_batch_l0_6",
         ":mtk_icc_core",
     ],
 )
@@ -4384,11 +4243,11 @@ ddk_module(
     deps = [
         ":mindone_video_v2_headers",
         ":mindone_headers",
-        ":iommu_gz",
+        ":mindone_batch_l3_0",
         ":mtk_sec_heap",
         ":mtk_smi",
-        ":mtk_tinysys_ipi",
-        ":mtk_vcodec_common",
+        ":mindone_batch_l2_1",
+        ":mindone_batch_l0_6",
         ":mtk_icc_core",
     ],
 )
@@ -4455,7 +4314,7 @@ ddk_module(
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "musb_main",
     srcs = [
         "musb_main/musb.c",
@@ -4465,7 +4324,6 @@ ddk_module(
         "musb_main/**/*.h",
         "musb_main/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "musb_main",
     ],
@@ -4476,7 +4334,7 @@ ddk_module(
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "nvmem_mt635x_efuse",
     srcs = [
         "nvmem_mt635x_efuse/mt635x-efuse.c",
@@ -4486,7 +4344,6 @@ ddk_module(
         "nvmem_mt635x_efuse/**/*.h",
         "nvmem_mt635x_efuse/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "nvmem_mt635x_efuse",
         "include",
@@ -4495,7 +4352,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "nvmem_mtk_devinfo",
     srcs = [
         "nvmem_mtk_devinfo/mtk-devinfo.c",
@@ -4505,7 +4362,6 @@ ddk_module(
         "nvmem_mtk_devinfo/**/*.h",
         "nvmem_mtk_devinfo/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "nvmem_mtk_devinfo",
         "include",
@@ -4514,7 +4370,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "ois_mindone",
     srcs = [
         "ois_mindone/ois_mindone.c",
@@ -4524,19 +4380,18 @@ ddk_module(
         "ois_mindone/**/*.h",
         "ois_mindone/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "ois_mindone",
     ],
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":i2c_mt65xx",
+        ":mindone_batch_l0_4",
         ":imgsensor_isp6s",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "panel-sd5302h-fhd1240-dsi-vdo-amoled-ocp2133",
     srcs = [
         "panel_sd5302h_fhd1240_dsi_vdo_amoled_ocp2133_61/panel-sd5302h-fhd1240-dsi-vdo-amoled-ocp2133.c",
@@ -4549,7 +4404,6 @@ ddk_module(
         "panel_sd5302h_fhd1240_dsi_vdo_amoled_ocp2133_61/**/.gitkeep",
         "panel_control/*.h",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "panel_sd5302h_fhd1240_dsi_vdo_amoled_ocp2133_61",
         "panel_control",
@@ -4559,11 +4413,11 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":mtk_panel_ext",
+        ":mindone_batch_l0_5",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "panel_ch13721c_fhd_dsi_vdo_amoled_ocp2133",
     srcs = [
         "panel_ch13721c_fhd_dsi_vdo_amoled_ocp2133/panel_ch13721c_fhd_dsi_vdo_amoled_ocp2133.c",
@@ -4576,7 +4430,6 @@ ddk_module(
         "panel_ch13721c_fhd_dsi_vdo_amoled_ocp2133/**/.gitkeep",
         "panel_control/*.h",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "panel_ch13721c_fhd_dsi_vdo_amoled_ocp2133",
         "panel_control",
@@ -4586,11 +4439,11 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":mtk_panel_ext",
+        ":mindone_batch_l0_5",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "phy_mtk_tphy",
     srcs = [
         "phy_mtk_tphy/phy_mtk_tphy.c",
@@ -4600,7 +4453,6 @@ ddk_module(
         "phy_mtk_tphy/**/*.h",
         "phy_mtk_tphy/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "phy_mtk_tphy",
     ],
@@ -4608,7 +4460,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "pmic_lbat_service",
     srcs = [
         "pmic_lbat_service/pmic_lbat_service.c",
@@ -4618,7 +4470,6 @@ ddk_module(
         "pmic_lbat_service/**/*.h",
         "pmic_lbat_service/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "pmic_lbat_service",
     ],
@@ -4629,7 +4480,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "pmic_temp",
     srcs = [
         "pmic_temp/pmic_temp.c",
@@ -4639,7 +4490,6 @@ ddk_module(
         "pmic_temp/**/*.h",
         "pmic_temp/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "pmic_temp",
         "include",
@@ -4648,7 +4498,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "pn553",
     srcs = [
         "pn553/pn553.c",
@@ -4658,7 +4508,6 @@ ddk_module(
         "pn553/**/*.h",
         "pn553/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "include",
     ],
@@ -4666,7 +4515,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "rpmb_mtk",
     srcs = [
         "rpmb_mtk/rpmb_mtk.c",
@@ -4676,7 +4525,6 @@ ddk_module(
         "rpmb_mtk/**/*.h",
         "rpmb_mtk/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "rpmb_mtk",
         "include/drivers/scsi/ufs",
@@ -4688,11 +4536,11 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":ufs_mtk_rpmb",
+        ":mindone_batch_l0_6",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "rtc_mt6397",
     srcs = [
         "rtc_mt6397/rtc_mt6397.c",
@@ -4702,7 +4550,6 @@ ddk_module(
         "rtc_mt6397/**/*.h",
         "rtc_mt6397/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "rtc_mt6397",
     ],
@@ -4757,15 +4604,15 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":clk_fmeter_mt6789",
+        ":mindone_batch_l0_6",
         ":emi",
-        ":mtk_afe_external",
-        ":mtk_mbox",
-        ":mtk_tinysys_ipi",
+        ":mindone_batch_l0_4",
+        ":mindone_batch_l0_5",
+        ":mindone_batch_l2_1",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "sec_rng",
     srcs = [
         "sec_rng/sec_rng.c",
@@ -4775,7 +4622,6 @@ ddk_module(
         "sec_rng/**/*.h",
         "sec_rng/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "sec_rng",
     ],
@@ -4813,13 +4659,13 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":hf_manager",
-        ":mtk_tinysys_ipi",
+        ":mindone_batch_l0_4",
+        ":mindone_batch_l2_1",
         ":scp",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "sileadfp",
     srcs = [
         "sileadfp/sileadfp.c",
@@ -4829,14 +4675,13 @@ ddk_module(
         "sileadfp/**/*.h",
         "sileadfp/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "sileadfp",
     ],
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":mtk_disp_notify",
+        ":mindone_batch_l0_4",
         ":tkcore",
     ],
 )
@@ -4865,7 +4710,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "snd_soc_mt6366",
     srcs = [
         "snd_soc_mt6366/mt6358.c",
@@ -4875,7 +4720,6 @@ ddk_module(
         "snd_soc_mt6366/**/*.h",
         "snd_soc_mt6366/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "snd_soc_mt6366",
         "include",
@@ -4960,11 +4804,11 @@ ddk_module(
         ":mindone_headers",
         ":ccci_md_all",
         ":ccci_util_lib",
-        ":mtk_afe_external",
+        ":mindone_batch_l0_4",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_lvts_thermal_ack",
     srcs = [
         "mtk_lvts_thermal_ack/lvts_thermal.c",
@@ -4974,7 +4818,6 @@ ddk_module(
         "mtk_lvts_thermal_ack/**/*.h",
         "mtk_lvts_thermal_ack/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_lvts_thermal_ack",
     ],
@@ -5012,11 +4855,11 @@ ddk_module(
     deps = [
         ":mindone_headers",
         ":emi",
-        ":tinysys_scmi",
+        ":mindone_batch_l0_6",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "system_heap",
     srcs = [
         "system_heap/system_heap.c",
@@ -5026,7 +4869,6 @@ ddk_module(
         "system_heap/**/*.h",
         "system_heap/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "system_heap",
         "include",
@@ -5042,23 +4884,22 @@ ddk_module(
     ],
     deps = [
         ":mindone_headers",
-        ":deferred_free_helper",
-        ":dmabuf_page_pool",
+        ":mindone_batch_l0_3",
+        ":mindone_batch_l0_4",
         "//common/mindone:mindone_dt_bindings_common",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "tcpci_rt1711h",
     srcs = [
         "tcpci_rt1711h/tcpci_rt1711h.c",
     ],
     out = "tcpci_rt1711h.ko",
-    kernel_build = "//common/mindone:mindone",
     copts = _MINDONE_COPTS,
 )
 
-ddk_module(
+ddk_submodule(
     name = "tinysys_scmi",
     srcs = [
         "tinysys_scmi/tinysys-scmi-drv.c",
@@ -5069,7 +4910,6 @@ ddk_module(
         "tinysys_scmi/**/*.h",
         "tinysys_scmi/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "tinysys_scmi",
         "include",
@@ -5110,7 +4950,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "tkcore_drv",
     srcs = [
         "tkcore_drv/tee_tz_drv.c",
@@ -5123,7 +4963,6 @@ ddk_module(
         "tkcore_drv/**/*.h",
         "tkcore_drv/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "tkcore_drv",
     ],
@@ -5151,20 +4990,10 @@ ddk_module(
         "trusted_mem/alloc_api.c",
         "trusted_mem/memory_ssmr.c",
         "trusted_mem/ssheap_lib.c",
-        "trusted_mem/profiler.c",
-        "trusted_mem/mld_helper.c",
-        "trusted_mem/ut_common.c",
-        "trusted_mem/ut_server.c",
-        "trusted_mem/ut_cases.c",
-        "trusted_mem/ut_ssheap.c",
         "trusted_mem/mpu_vio_checker.c",
         "trusted_mem/tee_devices.c",
         "trusted_mem/tee_invoke.c",
         "trusted_mem/tee_ops.c",
-        "trusted_mem/mtee_devices.c",
-        "trusted_mem/mtee_ops.c",
-        "trusted_mem/mtee_invoke.c",
-        "trusted_mem/tmem_carveout_heap.c",
     ],
     out = "trusted_mem.ko",
     hdrs = glob([
@@ -5180,22 +5009,16 @@ ddk_module(
         "include/drivers/misc/mediatek/trusted_mem/ssmr",
         "include/drivers/misc/mediatek/trusted_mem/ssheap",
         "include/drivers/misc/mediatek/include",
-        "include/drivers/misc/mediatek/geniezone/public",
         "include/drivers/tee/gud/510/MobiCoreDriver/public",
         "include/drivers/tee/gud/510/MobiCoreDriver/public/GP",
     ],
     local_defines = [
-        "TCORE_PROFILING_SUPPORT=1",
-        "TCORE_MEMORY_LEAK_DETECTION_SUPPORT=1",
-        "CONFIG_MTK_ENABLE_GENIEZONE=1",
         "CONFIG_ARCH_DMA_ADDR_T_64BIT=1",
         "CONFIG_BLOWFISH_TUI_SUPPORT=1",
         "CONFIG_COMPAT=1",
         "CONFIG_MICROTRUST_TEE_SUPPORT=1",
         "CONFIG_MTK_EMI=1",
-        "CONFIG_MTK_GZ_KREE=1",
         "CONFIG_MTK_HAPP_MEM_SUPPORT=1",
-        "CONFIG_MTK_MTEE_MULTI_CHUNK_SUPPORT=1",
         "CONFIG_MTK_PROT_MEM_SUPPORT=1",
         "CONFIG_MTK_SDSP_MEM_SUPPORT=1",
         "CONFIG_MTK_SDSP_SHARED_MEM_SUPPORT=1",
@@ -5206,20 +5029,17 @@ ddk_module(
         "CONFIG_MTK_SEC_VIDEO_PATH_SUPPORT=1",
         "CONFIG_MTK_TRUSTED_MEMORY_SUBSYSTEM=1",
         "CONFIG_MTK_WFD_SMEM_SUPPORT=1",
-        "CONFIG_TEST_MTK_TRUSTED_MEMORY=1",
-        "CONFIG_TMEM_MEMORY_POOL_ALLOCATOR=1",
         "CONFIG_TRUSTONIC_TRUSTED_UI=1",
     ],
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
         ":emi",
-        ":gz_tz_system",
-        ":iommu_gz",
+        ":mindone_batch_l3_0",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "ufs_mtk_rpmb",
     srcs = [
         "ufs_mtk_rpmb/ufs_mtk_rpmb.c",
@@ -5229,7 +5049,6 @@ ddk_module(
         "ufs_mtk_rpmb/**/*.h",
         "ufs_mtk_rpmb/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "ufs_mtk_rpmb",
         "include",
@@ -5238,7 +5057,7 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "vdec_fmt",
     srcs = [
         "vdec_fmt/vdec_fmt_driver.c",
@@ -5251,7 +5070,6 @@ ddk_module(
         "vdec_fmt/**/*.h",
         "vdec_fmt/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "include/include",
         "vdec_fmt",
@@ -5271,14 +5089,14 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":iommu_debug",
-        ":mtk_cmdq_drv_ext",
+        ":mindone_batch_l0_4",
+        ":mindone_batch_l0_7",
         ":mtk_smi",
         ":mtk_icc_core",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "widevine_driver",
     srcs = [
         "widevine_driver/widevine_driver.c",
@@ -5288,7 +5106,6 @@ ddk_module(
         "widevine_driver/**/*.h",
         "widevine_driver/**/.gitkeep",
     ], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "widevine_driver",
         "include",
@@ -5304,17 +5121,10 @@ ddk_module(
     name = "wlan_drv_gen4m_6789",
     srcs = [
         "wlan_drv_gen4m_6789/os/linux/plat/mt6789/plat_priv.c",
-        "wlan_drv_gen4m_6789/wlan_service/agent/agent.c",
-        "wlan_drv_gen4m_6789/wlan_service/service/service_test.c",
-        "wlan_drv_gen4m_6789/wlan_service/service/test_engine.c",
-        "wlan_drv_gen4m_6789/wlan_service/glue/osal/gen4m/sys_adaption_gen4m.c",
-        "wlan_drv_gen4m_6789/wlan_service/glue/osal/gen4m/net_adaption_gen4m.c",
-        "wlan_drv_gen4m_6789/wlan_service/glue/hal/gen4m/operation_gen4m.c",
         "wlan_drv_gen4m_6789/common/dump.c",
         "wlan_drv_gen4m_6789/common/wlan_lib.c",
         "wlan_drv_gen4m_6789/common/wlan_oid.c",
         "wlan_drv_gen4m_6789/common/rxfilter_driver.c",
-        "wlan_drv_gen4m_6789/common/wlan_bow.c",
         "wlan_drv_gen4m_6789/common/debug.c",
         "wlan_drv_gen4m_6789/common/wlan_p2p.c",
         "wlan_drv_gen4m_6789/common/wlan_he.c",
@@ -5333,12 +5143,8 @@ ddk_module(
         "wlan_drv_gen4m_6789/nic/p2p_nic.c",
         "wlan_drv_gen4m_6789/os/linux/gl_init.c",
         "wlan_drv_gen4m_6789/os/linux/gl_kal.c",
-        "wlan_drv_gen4m_6789/os/linux/gl_bow.c",
         "wlan_drv_gen4m_6789/os/linux/gl_wext.c",
         "wlan_drv_gen4m_6789/os/linux/gl_wext_priv.c",
-        "wlan_drv_gen4m_6789/os/linux/gl_ate_agent.c",
-        "wlan_drv_gen4m_6789/os/linux/gl_qa_agent.c",
-        "wlan_drv_gen4m_6789/os/linux/gl_hook_api.c",
         "wlan_drv_gen4m_6789/os/linux/gl_rst.c",
         "wlan_drv_gen4m_6789/os/linux/gl_cfg80211.c",
         "wlan_drv_gen4m_6789/os/linux/gl_proc.c",
@@ -5432,10 +5238,6 @@ ddk_module(
         "include/drivers/misc/mediatek/connectivity/connfem/include",
         "wlan_drv_gen4m_6789/os/linux/hif/common/include",
         "wlan_drv_gen4m_6789/os/linux/hif/axi/include",
-        "wlan_drv_gen4m_6789/wlan_service/include",
-        "wlan_drv_gen4m_6789/wlan_service/service/include",
-        "wlan_drv_gen4m_6789/wlan_service/glue/osal/include",
-        "wlan_drv_gen4m_6789/wlan_service/glue/hal/include",
         "include",
     ],
     local_defines = [
@@ -5479,7 +5281,7 @@ ddk_module(
         "CFG_BUILT_IN_DRIVER=0",
         "CFG_SUPPORT_CHNL_CONFLICT_REVISE=0",
         "CFG_SUPPORT_AEE=0",
-        "BUILD_QA_DBG=1",
+        "BUILD_QA_DBG=0",
         "_HIF_AXI=1",
         "CFG_DOWNLOAD_DYN_MEMORY_MAP=0",
         "CFG_SUPPORT_PASSPOINT=1",
@@ -5496,8 +5298,8 @@ ddk_module(
         "CONFIG_WLAN_DRV_BUILD_IN=0",
         "CFG_SUPPORT_PKT_OFLD=1",
         "CFG_SUPPORT_APF=1",
-        "CONFIG_WLAN_SERVICE=1",
-        "CONFIG_TEST_ENGINE_OFFLOAD=1",
+        "CONFIG_WLAN_SERVICE=0",
+        "CONFIG_TEST_ENGINE_OFFLOAD=0",
         "CONFIG_PMIC_LBAT_SERVICE=1",
     ],
     copts = _MINDONE_COPTS + [
@@ -5521,12 +5323,12 @@ ddk_module(
         ":mddp_headers",
         ":mddp",
         ":ccci_md_all",
-        ":connadp",
+        ":mindone_batch_l0_7",
         ":emi",
-        ":mtk_disp_notify",
+        ":mindone_batch_l0_4",
         ":wmt_chrdev_wifi",
         ":wmt_drv",
-        ":pmic_lbat_service",
+        ":mindone_batch_l0_6",
     ],
 )
 
@@ -5577,12 +5379,6 @@ ddk_module(
         "wmt_drv/common_detect/sdio_detect.c",
         "wmt_drv/common_detect/mtk_wcn_stub_alps.c",
         "wmt_drv/common_detect/wmt_gpio.c",
-        "wmt_drv/common_detect/drv_init/fm_drv_init.c",
-        "wmt_drv/common_detect/drv_init/conn_drv_init.c",
-        "wmt_drv/common_detect/drv_init/bluetooth_drv_init.c",
-        "wmt_drv/common_detect/drv_init/wlan_drv_init.c",
-        "wmt_drv/common_detect/drv_init/common_drv_init.c",
-        "wmt_drv/common_detect/drv_init/gps_drv_init.c",
         "wmt_drv/common_main/platform/mt6789.c",
         "wmt_drv/common_main/platform/mt6789_dbg.c",
         "wmt_drv/common_main/platform/mt6789_pos_gen.c",
@@ -5590,7 +5386,6 @@ ddk_module(
         "wmt_drv/common_main/platform/mtk_wcn_consys_hw.c",
         "wmt_drv/common_main/platform/mtk_wcn_dump_util.c",
         "wmt_drv/common_main/platform/mtk_wcn_cmb_hw.c",
-        "wmt_drv/common_main/core/wmt_ic_6628.c",
         "wmt_drv/common_main/core/wmt_conf.c",
         "wmt_drv/common_main/core/stp_core.c",
         "wmt_drv/common_main/core/wmt_ctrl.c",
@@ -5599,12 +5394,9 @@ ddk_module(
         "wmt_drv/common_main/core/psm_core.c",
         "wmt_drv/common_main/core/wmt_ic_soc.c",
         "wmt_drv/common_main/core/wmt_lib.c",
-        "wmt_drv/common_main/core/wmt_ic_6620.c",
         "wmt_drv/common_main/core/stp_exp.c",
-        "wmt_drv/common_main/core/wmt_ic_6632.c",
         "wmt_drv/common_main/core/wmt_exp.c",
         "wmt_drv/common_main/core/btm_core.c",
-        "wmt_drv/common_main/core/wmt_ic_6630.c",
         "wmt_drv/common_main/linux/hif_sdio.c",
         "wmt_drv/common_main/linux/stp_dbg_soc.c",
         "wmt_drv/common_main/linux/stp_dbg_combo.c",
@@ -5612,7 +5404,6 @@ ddk_module(
         "wmt_drv/common_main/linux/wmt_dev.c",
         "wmt_drv/common_main/linux/stp_sdio.c",
         "wmt_drv/common_main/linux/bgw_desense.c",
-        "wmt_drv/common_main/linux/wmt_idc.c",
         "wmt_drv/common_main/linux/stp_uart.c",
         "wmt_drv/common_main/linux/wmt_dbg.c",
         "wmt_drv/common_main/linux/stp_dbg.c",
@@ -5641,7 +5432,6 @@ ddk_module(
         "include/drivers/misc/mediatek/connectivity/common",
         "include/drivers/gpu/drm/mediatek/mediatek_v2",
         "wmt_drv/common_main/linux/include",
-        "wmt_drv/common_detect/drv_init/inc",
         "wmt_drv/common_detect",
         "wmt_drv/debug_utility",
         "wmt_drv/common_main/linux/pri/include",
@@ -5667,12 +5457,11 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":btif_drv",
-        ":connadp",
+        ":mindone_batch_l0_7",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "clk_mtk_ack",
     srcs = [
         "clk_mtk_ack/clk-gate.c",
@@ -5683,13 +5472,12 @@ ddk_module(
     ],
     out = "clk-mtk-ack.ko",
     hdrs = glob(["clk_mtk_ack/*.h"]),
-    kernel_build = "//common/mindone:mindone",
     includes = ["clk_mtk_ack"],
     copts = _MINDONE_COPTS,
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "clk_mt6789",
     srcs = [
         "clk_mt6789/clk-mt6789.c",
@@ -5697,22 +5485,20 @@ ddk_module(
     ],
     out = "clk-mt6789.ko",
     hdrs = ["clk_mt6789/clk-mt6789-pwr.h"],
-    kernel_build = "//common/mindone:mindone",
     includes = ["clk_mt6789"],
     copts = _MINDONE_COPTS,
     deps = [
-        ":clk_mtk_ack",
+        ":mindone_batch_l0_7",
         ":mindone_headers",
         "//common/mindone:mindone_dt_bindings_common",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "pinctrl_mt6789",
     srcs = ["pinctrl_mt6789/pinctrl-mt6789.c"],
     out = "pinctrl-mt6789.ko",
     hdrs = glob(["pinctrl_mt6789/*.h"]),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "pinctrl_mt6789",
         "include/drivers/pinctrl/mediatek",
@@ -5721,40 +5507,37 @@ ddk_module(
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "ufs_mediatek",
     srcs = ["ufs_mediatek/ufs-mediatek.c"],
     out = "ufs-mediatek.ko",
     hdrs = glob(["ufs_mediatek/*.h"], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = ["ufs_mediatek"],
     copts = _MINDONE_COPTS,
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "deferred_free_helper",
     srcs = ["dmabuf_heap_helpers/deferred-free-helper.c"],
     out = "deferred-free-helper.ko",
     hdrs = ["dmabuf_heap_helpers/deferred-free-helper.h"],
-    kernel_build = "//common/mindone:mindone",
     includes = ["dmabuf_heap_helpers"],
     copts = _MINDONE_COPTS,
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "dmabuf_page_pool",
     srcs = ["dmabuf_heap_helpers/page_pool.c"],
     out = "dmabuf_page_pool.ko",
     hdrs = ["dmabuf_heap_helpers/page_pool.h"],
-    kernel_build = "//common/mindone:mindone",
     includes = ["dmabuf_heap_helpers"],
     copts = _MINDONE_COPTS,
     deps = [":mindone_headers"],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_vow",
     srcs = [
         "mtk_vow/vow.c",
@@ -5762,7 +5545,6 @@ ddk_module(
     ],
     out = "mtk_vow.ko",
     hdrs = glob(["mtk_vow/*.h"], allow_empty = True),
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "mtk_vow",
         "include/sound/soc/mediatek/common",
@@ -5772,17 +5554,16 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":mtk_afe_external",
-        ":mtk_tinysys_ipi",
+        ":mindone_batch_l0_4",
+        ":mindone_batch_l2_1",
         ":scp",
     ],
 )
 
-ddk_module(
+ddk_submodule(
     name = "mtk_scp_vow",
     srcs = ["mtk_scp_vow/mtk_scp_vow.c"],
     out = "mtk_scp_vow.ko",
-    kernel_build = "//common/mindone:mindone",
     includes = [
         "include/sound/soc/mediatek/common",
         "include/drivers/misc/mediatek/scp/include",
@@ -5791,199 +5572,342 @@ ddk_module(
     copts = _MINDONE_COPTS,
     deps = [
         ":mindone_headers",
-        ":mtk_afe_external",
+        ":mindone_batch_l0_4",
         ":scp",
+    ],
+)
+
+ddk_module(
+    name = "mindone_batch_l0_0",
+    kernel_build = "//common/mindone:mindone",
+    deps = [
+        ":cache_parity",
+        ":charger_cooling",
+        ":log_store",
+        ":mt6358_regulator",
+        ":mt635x_auxadc",
+        ":mt6577_auxadc",
+        ":mtk_boot_common",
+        ":mtk_btcvsd",
+        ":mtk_cpu_capacity",
+        ":mtk_dvfsrc_start",
+    ],
+)
+
+ddk_module(
+    name = "mindone_batch_l0_1",
+    kernel_build = "//common/mindone:mindone",
+    deps = [
+        ":mtk_dynamic_loading_throttling",
+        ":mtk_kpd",
+        ":mtk_lvts_thermal_ack",
+        ":mtk_mbox_mailbox",
+        ":mtk_pm_domains_ack",
+        ":mtk_pmic_keys",
+        ":mtk_pmic_wrap_ack",
+        ":mtk_socinfo",
+        ":nvmem_mt635x_efuse",
+        ":nvmem_mtk_devinfo",
+    ],
+)
+
+ddk_module(
+    name = "mindone_batch_l0_2",
+    kernel_build = "//common/mindone:mindone",
+    deps = [
+        ":cpudvfs",
+        ":mtk_chg_det",
+        ":phy_mtk_tphy",
+        ":pinctrl_mt6789",
+        ":pmic_temp",
+        ":pn553",
+        ":rtc_mt6397",
+        ":sec_rng",
+        ":tcpci_rt1711h",
+        ":ufs_mediatek",
+    ],
+)
+
+ddk_module(
+    name = "mindone_batch_l0_3",
+    kernel_build = "//common/mindone:mindone",
+    deps = [
+        ":adapter_class",
+        ":archcounter_timesync",
+        ":camera_eeprom",
+        ":ccmni",
+        ":charger_class",
+        ":deferred_free_helper",
+        ":haptic_nv",
+        ":mt6397",
+    ],
+)
+
+ddk_module(
+    name = "mindone_batch_l0_4",
+    kernel_build = "//common/mindone:mindone",
+    deps = [
+        ":dmabuf_page_pool",
+        ":extcon_mtk_usb",
+        ":hf_manager",
+        ":i2c_mt65xx",
+        ":iommu_debug",
+        ":mtk_afe_external",
+        ":mtk_battery_oc_throttling",
+        ":mtk_charger_algorithm_class",
+        ":mtk_dcm",
+        ":mtk_disp_notify",
+    ],
+)
+
+ddk_module(
+    name = "mindone_batch_l0_5",
+    kernel_build = "//common/mindone:mindone",
+    deps = [
+        ":iommu_secure",
+        ":mtk_bp_thl",
+        ":mtk_gpu_hal",
+        ":mtk_mbox",
+        ":mtk_mdpm",
+        ":mtk_mmdvfs_debug",
+        ":mtk_panel_ext",
+        ":mtk_pbm",
+        ":mtk_sp_spk_amp",
+        ":snd_soc_mt6366",
+    ],
+)
+
+ddk_module(
+    name = "mindone_batch_l0_6",
+    kernel_build = "//common/mindone:mindone",
+    deps = [
+        ":clk_fmeter_mt6789",
+        ":flashlight",
+        ":gz_trusty_mod",
+        ":mtk_dramc",
+        ":mtk_dvfsrc",
+        ":mtk_sync",
+        ":mtk_vcodec_common",
+        ":pmic_lbat_service",
+        ":tinysys_scmi",
+        ":ufs_mtk_rpmb",
+    ],
+)
+
+ddk_module(
+    name = "mindone_batch_l0_7",
+    kernel_build = "//common/mindone:mindone",
+    deps = [
+        ":btif_drv",
+        ":clk_mtk_ack",
+        ":connadp",
+        ":mtk_cmdq_drv_ext",
+        ":mtk_mmdvfs",
+    ],
+)
+
+ddk_module(
+    name = "mindone_batch_l1_0",
+    kernel_build = "//common/mindone:mindone",
+    deps = [
+        ":camera_mem",
+        ":clk_mt6789_bus",
+        ":clk_mt6789_i2c",
+        ":clk_mt6789_impen",
+        ":cmdq_platform_mt6789",
+        ":flashlights-dummy-gpio",
+        ":gps_pwr",
+        ":gz_irq_mod",
+        ":mt6358_accdet",
+        ":mtk_dvfsrc_devfreq",
+    ],
+)
+
+ddk_module(
+    name = "mindone_batch_l1_1",
+    kernel_build = "//common/mindone:mindone",
+    deps = [
+        ":camera_rsc_isp60",
+        ":eta6965_charger",
+        ":mtk_dvfsrc_regulator",
+        ":mtk_emi",
+        ":mtk_pd_adapter",
+        ":mtk_ssc",
+        ":musb_main",
+        ":rpmb_mtk",
+        ":sileadfp",
+        ":system_heap",
+    ],
+)
+
+ddk_module(
+    name = "mindone_batch_l1_2",
+    kernel_build = "//common/mindone:mindone",
+    deps = [
+        ":gz_virtio_mod",
+        ":mt6789_dcm",
+        ":panel-sd5302h-fhd1240-dsi-vdo-amoled-ocp2133",
+        ":panel_ch13721c_fhd_dsi_vdo_amoled_ocp2133",
+        ":tkcore_drv",
+        ":vdec_fmt",
+    ],
+)
+
+ddk_module(
+    name = "mindone_batch_l1_3",
+    kernel_build = "//common/mindone:mindone",
+    deps = [
+        ":cam_qos",
+        ":clk_mt6789",
+        ":cmdq_helper_inf",
+        ":gz_ipc_mod",
+        ":leds-mtk",
+        ":mt6358_battery",
+        ":mtk_cm_ipi",
+        ":mtk_iommu",
+        ":mtk_low_battery_throttling",
+        ":mtk_rpmsg_mbox",
+    ],
+)
+
+ddk_module(
+    name = "mindone_batch_l2_0",
+    kernel_build = "//common/mindone:mindone",
+    deps = [
+        ":backlight_cooling",
+        ":camera_dip_isp6s",
+        ":camera_isp",
+        ":ccci_fsm_scp",
+        ":clk_mt6789_audiosys",
+        ":clk_mt6789_cam",
+        ":clk_mt6789_img",
+        ":clk_mt6789_mfgcfg",
+        ":clk_mt6789_mmsys",
+        ":clk_mt6789_vcodec",
+    ],
+)
+
+ddk_module(
+    name = "mindone_batch_l2_1",
+    kernel_build = "//common/mindone:mindone",
+    deps = [
+        ":bt_drv_connac1x",
+        ":md_cooling_all",
+        ":mmqos_mt6789",
+        ":mtk_cm_mgr",
+        ":mtk_cpu_power_throttling",
+        ":mtk_lpm_plat_v1",
+        ":mtk_md_power_throttling",
+        ":mtk_pd_charging",
+        ":mtk_tinysys_ipi",
+        ":ois_mindone",
+    ],
+)
+
+ddk_module(
+    name = "mindone_batch_l2_2",
+    kernel_build = "//common/mindone:mindone",
+    deps = [
+        ":ccci_ccif",
+        ":gps_drv_stp",
+        ":gz_tz_system",
+        ":mtk-lpm-dbg-mt6789",
+    ],
+)
+
+ddk_module(
+    name = "mindone_batch_l3_0",
+    kernel_build = "//common/mindone:mindone",
+    deps = [
+        ":cmdq_sec_drv",
+        ":iommu_gz",
+        ":leds_mtk_disp",
+        ":mcupm",
+        ":mtk_cm_mgr_mt6789",
+        ":mtk_gpu_qos",
+    ],
+)
+
+ddk_module(
+    name = "mindone_batch_l4_0",
+    kernel_build = "//common/mindone:mindone",
+    deps = [
+        ":fhctl",
+        ":mt6789_mt6366",
+        ":mtk_scp_vow",
+        ":mtk_vow",
+    ],
+)
+
+ddk_module(
+    name = "mindone_batch_l6_0",
+    kernel_build = "//common/mindone:mindone",
+    deps = [
+        ":camera_fdvt_isp51",
+        ":gz_main_mod",
+        ":mtk-vcu",
+        ":mtk_disp_sec",
+        ":widevine_driver",
     ],
 )
 
 kernel_module_group(
     name = "mindone_modules",
     srcs = [
-        ":adapter_class",
-        ":archcounter_timesync",
-        ":haptic_nv",
-        ":backlight_cooling",
-        ":bt_drv_connac1x",
-        ":btif_drv",
-        ":cache_parity",
-        ":cam_qos",
-        ":camera_dip_isp6s",
-        ":camera_eeprom",
-        ":camera_fdvt_isp51",
-        ":camera_isp",
-        ":camera_mem",
-        ":camera_rsc_isp60",
-        ":ccci_ccif",
+        ":mindone_batch_l0_3",
+        ":mindone_batch_l2_0",
+        ":mindone_batch_l2_1",
+        ":mindone_batch_l0_7",
+        ":mindone_batch_l0_0",
+        ":mindone_batch_l1_3",
+        ":mindone_batch_l6_0",
+        ":mindone_batch_l1_0",
+        ":mindone_batch_l1_1",
+        ":mindone_batch_l2_2",
         ":ccci_dpmaif",
-        ":ccci_fsm_scp",
         ":ccci_md_all",
         ":ccci_util_lib",
-        ":ccmni",
         ":mddp",
-        ":charger_class",
-        ":charger_cooling",
-        ":clk_fmeter_mt6789",
-        ":clk_mt6789",
-        ":clk_mt6789_audiosys",
-        ":clk_mt6789_bus",
-        ":clk_mt6789_cam",
-        ":clk_mt6789_i2c",
-        ":clk_mt6789_img",
-        ":clk_mt6789_impen",
-        ":clk_mt6789_mfgcfg",
-        ":clk_mt6789_mmsys",
-        ":clk_mt6789_vcodec",
-        ":clk_mtk_ack",
+        ":mindone_batch_l0_6",
         ":clkbuf",
-        ":cmdq_helper_inf",
-        ":cmdq_platform_mt6789",
-        ":cmdq_sec_drv",
-        ":connadp",
-        ":cpudvfs",
-        ":mtk_cpu_capacity",
-        ":deferred_free_helper",
+        ":mindone_batch_l3_0",
+        ":mindone_batch_l0_2",
         ":emi",
-        ":eta6965_charger",
-        ":extcon_mtk_usb",
-        ":fhctl",
-        ":flashlight",
-        ":flashlights-dummy-gpio",
+        ":mindone_batch_l0_4",
+        ":mindone_batch_l4_0",
         ":ged",
-        ":gps_drv_stp",
-        ":gps_pwr",
-        ":gz_ipc_mod",
-        ":gz_irq_mod",
-        ":gz_main_mod",
-        ":gz_trusty_mod",
-        ":gz_tz_system",
-        ":gz_virtio_mod",
-        ":hf_manager",
+        ":mindone_batch_l1_2",
         ":hynitron_touch",
-        ":i2c_mt65xx",
         ":imgsensor_isp6s",
-        ":iommu_debug",
-        ":iommu_gz",
-        ":iommu_secure",
-        ":leds-mtk",
-        ":leds_mtk_disp",
-        ":log_store",
+        ":mindone_batch_l0_5",
         ":mainaf",
         ":mali_kbase_mt6789",
-        ":mcupm",
-        ":md_cooling_all",
         ":mdp_drv_mt6789",
         ":mediatek_drm",
-        ":mindone_ufs_screen",
         ":mmqos_common",
-        ":mmqos_mt6789",
-        ":mt6358_accdet",
-        ":mt6358_battery",
-        ":mt6358_regulator",
-        ":mt635x_auxadc",
-        ":mt6397",
-        ":mt6577_auxadc",
-        ":mt6789_dcm",
-        ":mt6789_mt6366",
         ":mtk-lpm-dbg-common-v1",
-        ":mtk-lpm-dbg-mt6789",
-        ":mtk-vcu",
-        ":mtk_afe_external",
-        ":mtk_battery_oc_throttling",
-        ":mtk_boot_common",
-        ":mtk_bp_thl",
-        ":mtk_btcvsd",
-        ":mtk_charger_algorithm_class",
         ":mtk_charger_framework",
-        ":mtk_chg_det",
-        ":mtk_cm_ipi",
-        ":mtk_cm_mgr",
-        ":mtk_cm_mgr_mt6789",
-        ":mtk_cmdq_drv_ext",
-        ":mtk_cpu_power_throttling",
-        ":mtk_dcm",
-        ":mtk_disp_notify",
-        ":mtk_disp_sec",
-        ":mtk_dramc",
-        ":mtk_dvfsrc",
-        ":mtk_dvfsrc_devfreq",
         ":mtk_dvfsrc_helper",
-        ":mtk_dvfsrc_regulator",
-        ":mtk_dvfsrc_start",
-        ":mtk_dynamic_loading_throttling",
-        ":mtk_emi",
-        ":mtk_gpu_hal",
-        ":mtk_gpu_qos",
+        ":mindone_batch_l0_1",
         ":mtk_gpufreq_mt6789",
         ":mtk_gpufreq_wrapper",
         ":mtk_icc_core",
-        ":mtk_iommu",
         ":mtk_jpeg",
-        ":mtk_kpd",
-        ":mtk_low_battery_throttling",
         ":mtk_lpm",
-        ":mtk_lpm_plat_v1",
-        ":mtk_mbox",
-        ":mtk_mbox_mailbox",
-        ":mtk_md_power_throttling",
-        ":mtk_mdpm",
-        ":mtk_mmdvfs",
-        ":mtk_mmdvfs_debug",
-        ":mtk_panel_ext",
-        ":mtk_pbm",
-        ":mtk_pd_adapter",
-        ":mtk_pd_charging",
-        ":mtk_pm_domains_ack",
-        ":mtk_lvts_thermal_ack",
-        ":mtk_pmic_keys",
-        ":mtk_pmic_wrap_ack",
         ":mtk_qos",
-        ":mtk_rpmsg_mbox",
-        ":mtk_scp_vow",
         ":mtk_sec_heap",
         ":mtk_smi",
-        ":mtk_socinfo",
-        ":mtk_sp_spk_amp",
-        ":mtk_ssc",
-        ":mtk_sync",
-        ":mtk_tinysys_ipi",
-        ":mtk_vcodec_common",
         ":mtk_vcodec_dec_v1",
         ":mtk_vcodec_enc_v1",
-        ":mtk_vow",
         ":musb_hdrc",
-        ":musb_main",
-        ":nvmem_mt635x_efuse",
-        ":nvmem_mtk_devinfo",
-        ":ois_mindone",
-        ":dmabuf_page_pool",
-        ":panel-sd5302h-fhd1240-dsi-vdo-amoled-ocp2133",
-        ":panel_ch13721c_fhd_dsi_vdo_amoled_ocp2133",
-        ":phy_mtk_tphy",
-        ":pinctrl_mt6789",
-        ":pmic_lbat_service",
-        ":pmic_temp",
-        ":pn553",
-        ":rpmb_mtk",
-        ":rtc_mt6397",
         ":scp",
-        ":sec_rng",
         ":sensorhub",
-        ":sileadfp",
         ":snd_soc_aw87xxx",
-        ":snd_soc_mt6366",
         ":snd_soc_mt6789_afe",
         ":snd_soc_mtk_common",
         ":sspm_v3",
-        ":system_heap",
-        ":tcpci_rt1711h",
-        ":tinysys_scmi",
         ":tkcore",
-        ":tkcore_drv",
         ":trusted_mem",
-        ":ufs_mediatek",
-        ":ufs_mtk_rpmb",
-        ":vdec_fmt",
-        ":widevine_driver",
         ":wlan_drv_gen4m_6789",
         ":wmt_chrdev_wifi",
         ":wmt_drv",

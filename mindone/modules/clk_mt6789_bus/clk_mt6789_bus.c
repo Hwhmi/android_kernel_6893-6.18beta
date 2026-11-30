@@ -51,52 +51,47 @@ static const struct mtk_gate_regs ifrao5_cg_regs = {
 
 #define GATE_IFRAO0(_id, _name, _parent, _shift)			\
 	GATE_MTK_FLAGS(_id, _name, _parent, &ifrao0_cg_regs, _shift,	\
-		       &mtk_clk_gate_ops_setclr, CLK_OPS_PARENT_ENABLE)
+		       &mtk_clk_gate_ops_setclr, 0)
 
 #define GATE_IFRAO0_CRIT(_id, _name, _parent, _shift)			\
 	GATE_MTK_FLAGS(_id, _name, _parent, &ifrao0_cg_regs, _shift,	\
-		       &mtk_clk_gate_ops_setclr,			\
-		       CLK_OPS_PARENT_ENABLE | CLK_IS_CRITICAL)
+		       &mtk_clk_gate_ops_setclr, CLK_IS_CRITICAL)
 
 #define GATE_IFRAO1(_id, _name, _parent, _shift)			\
 	GATE_MTK_FLAGS(_id, _name, _parent, &ifrao1_cg_regs, _shift,	\
-		       &mtk_clk_gate_ops_setclr, CLK_OPS_PARENT_ENABLE)
+		       &mtk_clk_gate_ops_setclr, 0)
 
 #define GATE_IFRAO1_CRIT(_id, _name, _parent, _shift)			\
 	GATE_MTK_FLAGS(_id, _name, _parent, &ifrao1_cg_regs, _shift,	\
-		       &mtk_clk_gate_ops_setclr,			\
-		       CLK_OPS_PARENT_ENABLE | CLK_IS_CRITICAL)
+		       &mtk_clk_gate_ops_setclr, CLK_IS_CRITICAL)
 
 #define GATE_IFRAO2(_id, _name, _parent, _shift)			\
 	GATE_MTK_FLAGS(_id, _name, _parent, &ifrao2_cg_regs, _shift,	\
-		       &mtk_clk_gate_ops_setclr, CLK_OPS_PARENT_ENABLE)
+		       &mtk_clk_gate_ops_setclr, 0)
 
 #define GATE_IFRAO2_CRIT(_id, _name, _parent, _shift)			\
 	GATE_MTK_FLAGS(_id, _name, _parent, &ifrao2_cg_regs, _shift,	\
-		       &mtk_clk_gate_ops_setclr,			\
-		       CLK_OPS_PARENT_ENABLE | CLK_IS_CRITICAL)
+		       &mtk_clk_gate_ops_setclr, CLK_IS_CRITICAL)
 
 #define GATE_IFRAO3(_id, _name, _parent, _shift)			\
 	GATE_MTK_FLAGS(_id, _name, _parent, &ifrao3_cg_regs, _shift,	\
-		       &mtk_clk_gate_ops_setclr, CLK_OPS_PARENT_ENABLE)
+		       &mtk_clk_gate_ops_setclr, 0)
 
 #define GATE_IFRAO3_CRIT(_id, _name, _parent, _shift)			\
 	GATE_MTK_FLAGS(_id, _name, _parent, &ifrao3_cg_regs, _shift,	\
-		       &mtk_clk_gate_ops_setclr,			\
-		       CLK_OPS_PARENT_ENABLE | CLK_IS_CRITICAL)
+		       &mtk_clk_gate_ops_setclr, CLK_IS_CRITICAL)
 
 #define GATE_IFRAO4(_id, _name, _parent, _shift)			\
 	GATE_MTK_FLAGS(_id, _name, _parent, &ifrao4_cg_regs, _shift,	\
-		       &mtk_clk_gate_ops_setclr, CLK_OPS_PARENT_ENABLE)
+		       &mtk_clk_gate_ops_setclr, 0)
 
 #define GATE_IFRAO4_CRIT(_id, _name, _parent, _shift)			\
 	GATE_MTK_FLAGS(_id, _name, _parent, &ifrao4_cg_regs, _shift,	\
-		       &mtk_clk_gate_ops_setclr,			\
-		       CLK_OPS_PARENT_ENABLE | CLK_IS_CRITICAL)
+		       &mtk_clk_gate_ops_setclr, CLK_IS_CRITICAL)
 
 #define GATE_IFRAO5(_id, _name, _parent, _shift)			\
 	GATE_MTK_FLAGS(_id, _name, _parent, &ifrao5_cg_regs, _shift,	\
-		       &mtk_clk_gate_ops_setclr, CLK_OPS_PARENT_ENABLE)
+		       &mtk_clk_gate_ops_setclr, 0)
 
 static const struct mtk_gate ifrao_clks[] = {
 	GATE_IFRAO0_CRIT(CLK_IFRAO_PMIC_TMR, "ifrao_pmic_tmr", "pwrap_ulposc_ck", 0),

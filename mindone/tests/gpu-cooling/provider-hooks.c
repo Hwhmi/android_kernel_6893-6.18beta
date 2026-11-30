@@ -14,6 +14,12 @@ int test_commits(void) { return knob_commits; }
 int test_opp_num(void) { return g_gpu.opp_num; }
 int test_signed_opp_num(void) { return (int)SIGNED_OPP_GPU_NUM; }
 unsigned int test_working_freq(int idx) { return g_gpu.working_table[idx].freq; }
+unsigned int test_working_power(int idx) { return g_gpu.working_table[idx].power; }
 unsigned int test_signed_freq(int idx) { return g_default_gpu[idx].freq; }
 int test_segment_upbound(void) { return g_gpu.segment_upbound; }
 int test_cooling_live(void) { return g_cooling_dev != NULL; }
+void test_gpu_loading(bool ok, unsigned int load)
+{
+	knob_gpu_load_ok = ok;
+	knob_gpu_load = load;
+}

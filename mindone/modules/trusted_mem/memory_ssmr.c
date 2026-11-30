@@ -117,8 +117,10 @@ static void setup_feature_size(void)
 	struct device_node *dt_node;
 
 	dt_node = of_find_node_by_name(NULL, SSMR_FEATURES_DT_UNAME);
-	if (!dt_node)
+	if (!dt_node) {
 		pr_info("%s, failed to find the ssmr device tree\n", __func__);
+		return;
+	}
 
 	if (!strncmp(dt_node->name, SSMR_FEATURES_DT_UNAME,
 		     strlen(SSMR_FEATURES_DT_UNAME))) {

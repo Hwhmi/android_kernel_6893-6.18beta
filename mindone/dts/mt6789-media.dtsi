@@ -293,6 +293,7 @@
 		reg = <0x00 0x1f001000 0x00 0x1000>;
 		clocks = <&mdpsys_config_clk CLK_MDP_MUTEX0>;
 		clock-names = "MDP_MUTEX0";
+		post-init-providers = <&mdpsys_config_clk>;
 	};
 
 	mdp_rdma0: mdp_rdma0@1f003000 {
@@ -300,6 +301,7 @@
 		reg = <0x00 0x1f003000 0x00 0x1000>;
 		clocks = <&mdpsys_config_clk CLK_MDP_RDMA0>;
 		clock-names = "MDP_RDMA0";
+		post-init-providers = <&mdpsys_config_clk>;
 	};
 
 	mdp_aal0: mdp_aal0@1f005000 {
@@ -307,6 +309,7 @@
 		reg = <0x00 0x1f005000 0x00 0x1000>;
 		clocks = <&mdpsys_config_clk CLK_MDP_AAL0>;
 		clock-names = "MDP_AAL0";
+		post-init-providers = <&mdpsys_config_clk>;
 	};
 
 	mdp_hdr0: mdp_hdr0@1f007000 {
@@ -314,6 +317,7 @@
 		reg = <0x00 0x1f007000 0x00 0x1000>;
 		clocks = <&mdpsys_config_clk CLK_MDP_HDR0>;
 		clock-names = "MDP_HDR0";
+		post-init-providers = <&mdpsys_config_clk>;
 	};
 
 	mdp_rsz0: mdp_rsz0@1f008000 {
@@ -321,6 +325,7 @@
 		reg = <0x00 0x1f008000 0x00 0x1000>;
 		clocks = <&mdpsys_config_clk CLK_MDP_RSZ0>;
 		clock-names = "MDP_RSZ0";
+		post-init-providers = <&mdpsys_config_clk>;
 	};
 
 	mdp_rsz1: mdp_rsz1@1f009000 {
@@ -328,6 +333,7 @@
 		reg = <0x00 0x1f009000 0x00 0x1000>;
 		clocks = <&mdpsys_config_clk CLK_MDP_RSZ1>;
 		clock-names = "MDP_RSZ1";
+		post-init-providers = <&mdpsys_config_clk>;
 	};
 
 	mdp_wrot0: mdp_wrot0@1f00a000 {
@@ -335,6 +341,7 @@
 		reg = <0x00 0x1f00a000 0x00 0x1000>;
 		clocks = <&mdpsys_config_clk CLK_MDP_WROT0>;
 		clock-names = "MDP_WROT0";
+		post-init-providers = <&mdpsys_config_clk>;
 	};
 
 	mdp_wrot1: mdp_wrot1@1f00b000 {
@@ -342,6 +349,7 @@
 		reg = <0x00 0x1f00b000 0x00 0x1000>;
 		clocks = <&mdpsys_config_clk CLK_MDP_WROT1>;
 		clock-names = "MDP_WROT1";
+		post-init-providers = <&mdpsys_config_clk>;
 	};
 
 	mdp_tdshp0: mdp_tdshp0@1f00c000 {
@@ -349,6 +357,7 @@
 		reg = <0x00 0x1f00c000 0x00 0x1000>;
 		clocks = <&mdpsys_config_clk CLK_MDP_TDSHP0>;
 		clock-names = "MDP_TDSHP0";
+		post-init-providers = <&mdpsys_config_clk>;
 	};
 
 };

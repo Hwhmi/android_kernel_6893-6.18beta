@@ -45,6 +45,8 @@ static atomic_t log_mode = ATOMIC_INIT(LOG_TO_FILE);
 static DEFINE_MUTEX(connlog_alarm_mutex);
 static DEFINE_MUTEX(connlog_callback_mutex);
 static DEFINE_MUTEX(connlog_readers);
+static DEFINE_MUTEX(connlog_state_mutex);
+static unsigned int g_open_readers;
 
 #define CONNLOG_ALARM_STATE_DISABLE	0x0
 #define CONNLOG_ALARM_STATE_ENABLE	0x01
@@ -68,6 +70,8 @@ struct connlog_dev {
 	bool eirqOn;
 	bool active;
 	bool wake_enabled;
+	bool readers_active;
+	bool ap_awake;
 	spinlock_t irq_lock;
 	unsigned int irq_counter;
 	CONNLOG_IRQ_CB irq_callback;
@@ -711,7 +715,8 @@ static void connlog_log_data_handler(struct work_struct *work)
 *****************************************************************************/
 static irqreturn_t connlog_eirq_isr(int irq, void *arg)
 {
-	connlog_do_schedule_work(true);
+	if (READ_ONCE(gDev.readers_active))
+		connlog_do_schedule_work(true);
 
 	if (gDev.irq_callback)
 		(*gDev.irq_callback)();
@@ -742,10 +747,7 @@ static int connlog_eirq_init(const struct connlog_irq_config *irq_config)
 	if (ret)
 		return ret;
 	gDev.conn2ApIrqId = irq_config->irq_num;
-	ret = enable_irq_wake(gDev.conn2ApIrqId);
-	if (ret)
-		return ret;
-	gDev.wake_enabled = true;
+	gDev.wake_enabled = false;
 	return 0;
 }
 
@@ -769,6 +771,38 @@ static void connlog_eirq_deinit(void)
 		free_irq(gDev.conn2ApIrqId, NULL);
 		gDev.conn2ApIrqId = 0;
 	}
+}
+
+static void connlog_sync_state_locked(void)
+{
+	unsigned long flags;
+	bool want_active;
+	bool want_emi;
+
+	if (!READ_ONCE(gDev.active))
+		return;
+
+	want_active = g_open_readers > 0 ||
+		      atomic_read(&log_mode) == PRINT_TO_KERNEL_LOG;
+	want_emi = want_active && gDev.ap_awake;
+
+	WRITE_ONCE(gDev.readers_active, want_active);
+
+	if (want_active && !gDev.wake_enabled && gDev.conn2ApIrqId) {
+		if (enable_irq_wake(gDev.conn2ApIrqId) == 0)
+			gDev.wake_enabled = true;
+	} else if (!want_active && gDev.wake_enabled && gDev.conn2ApIrqId) {
+		disable_irq_wake(gDev.conn2ApIrqId);
+		gDev.wake_enabled = false;
+	}
+
+	spin_lock_irqsave(&gDev.irq_lock, flags);
+	if (gDev.active && gDev.virAddrEmiLogBase)
+		EMI_WRITE32(gDev.virAddrEmiLogBase + 32, want_emi ? 1 : 0);
+	spin_unlock_irqrestore(&gDev.irq_lock, flags);
+
+	if (want_emi)
+		connlog_do_schedule_work(false);
 }
 
 /*****************************************************************************
@@ -795,8 +829,7 @@ static int connlog_set_ring_buffer_base_addr(void)
 	EMI_WRITE32(gDev.virAddrEmiLogBase + 20, emi_offset_table[CONNLOG_TYPE_BT].emi_size);
 	EMI_WRITE32(gDev.virAddrEmiLogBase + 24, emi_offset_table[CONNLOG_TYPE_GPS].emi_base_offset);
 	EMI_WRITE32(gDev.virAddrEmiLogBase + 28, emi_offset_table[CONNLOG_TYPE_GPS].emi_size);
-	/* set state to resume initially */
-	EMI_WRITE32(gDev.virAddrEmiLogBase + 32, 1);
+	EMI_WRITE32(gDev.virAddrEmiLogBase + 32, 0);
 	return 0;
 }
 
@@ -983,6 +1016,9 @@ int connsys_dedicated_log_path_apsoc_init(
 	gDev.eirqOn = false;
 	gDev.irq_counter = 0;
 	gDev.irq_callback = NULL;
+	gDev.ap_awake = true;
+	gDev.readers_active = false;
+	gDev.wake_enabled = false;
 	spin_lock_init(&gDev.irq_lock);
 	timer_setup(&gDev.workTimer, work_timer_handler, 0);
 	INIT_WORK(&gDev.logDataWorker, connlog_log_data_handler);
@@ -1000,6 +1036,9 @@ int connsys_dedicated_log_path_apsoc_init(
 		return ret;
 	}
 	connlog_set_ring_ready();
+	mutex_lock(&connlog_state_mutex);
+	connlog_sync_state_locked();
+	mutex_unlock(&connlog_state_mutex);
 	return 0;
 
 free_buffers:
@@ -1026,12 +1065,16 @@ void connsys_dedicated_log_path_apsoc_deinit(void)
 
 	if (!READ_ONCE(gDev.active))
 		return;
+	mutex_lock(&connlog_state_mutex);
 	spin_lock_irqsave(&gDev.irq_lock, flags);
 	gDev.active = false;
+	WRITE_ONCE(gDev.readers_active, false);
 	memset_io(gDev.virAddrEmiLogBase + CONNLOG_READY_PATTERN_BASE, 0,
 		CONNLOG_READY_PATTERN_BASE_SIZE);
+	EMI_WRITE32(gDev.virAddrEmiLogBase + 32, 0);
 	spin_unlock_irqrestore(&gDev.irq_lock, flags);
 	connlog_eirq_deinit();
+	mutex_unlock(&connlog_state_mutex);
 	mutex_lock(&connlog_alarm_mutex);
 	spin_lock_irqsave(&gDev.log_alarm.alarm_lock, flags);
 	gDev.log_alarm.alarm_state = CONNLOG_ALARM_STATE_DISABLE;
@@ -1323,7 +1366,10 @@ void connsys_dedicated_log_dump_emi(int offset, int size)
 *****************************************************************************/
 void connsys_dedicated_log_set_log_mode(int mode)
 {
+	mutex_lock(&connlog_state_mutex);
 	atomic_set(&log_mode, (mode > 0 ? LOG_TO_FILE : PRINT_TO_KERNEL_LOG));
+	connlog_sync_state_locked();
+	mutex_unlock(&connlog_state_mutex);
 }
 
 /*****************************************************************************
@@ -1353,19 +1399,36 @@ int connsys_dedicated_log_get_log_mode(void)
 *****************************************************************************/
 int connsys_dedicated_log_set_ap_state(int state)
 {
-	unsigned long flags;
 	int ret = -ENODEV;
 
 	if (state < 0 || state > 1)
 		return -EINVAL;
-	if (!READ_ONCE(gDev.active))
-		return ret;
-	spin_lock_irqsave(&gDev.irq_lock, flags);
-	if (gDev.active) {
-		EMI_WRITE32(gDev.virAddrEmiLogBase + 32, state);
+	mutex_lock(&connlog_state_mutex);
+	if (READ_ONCE(gDev.active)) {
+		gDev.ap_awake = state != 0;
+		connlog_sync_state_locked();
 		ret = 0;
 	}
-	spin_unlock_irqrestore(&gDev.irq_lock, flags);
+	mutex_unlock(&connlog_state_mutex);
 	return ret;
 }
+
+void connsys_log_reader_get(void)
+{
+	mutex_lock(&connlog_state_mutex);
+	g_open_readers++;
+	connlog_sync_state_locked();
+	mutex_unlock(&connlog_state_mutex);
+}
+EXPORT_SYMBOL(connsys_log_reader_get);
+
+void connsys_log_reader_put(void)
+{
+	mutex_lock(&connlog_state_mutex);
+	if (g_open_readers > 0)
+		g_open_readers--;
+	connlog_sync_state_locked();
+	mutex_unlock(&connlog_state_mutex);
+}
+EXPORT_SYMBOL(connsys_log_reader_put);
 

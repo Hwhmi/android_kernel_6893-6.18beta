@@ -238,12 +238,14 @@ static ssize_t fw_log_bt_read(struct file *filp, char __user *buf, size_t len, l
 static int fw_log_bt_open(struct inode *inode, struct file *file)
 {
 	BT_LOG_PRT_INFO("major %d minor %d (pid %d)\n", imajor(inode), iminor(inode), current->pid);
+	connsys_log_reader_get();
 	return 0;
 }
 
 static int fw_log_bt_close(struct inode *inode, struct file *file)
 {
 	BT_LOG_PRT_INFO("major %d minor %d (pid %d)\n", imajor(inode), iminor(inode), current->pid);
+	connsys_log_reader_put();
 	return 0;
 }
 

@@ -73,7 +73,9 @@
  *******************************************************************************
  */
 #include "precomp.h"
+#if CFG_SUPPORT_QA_TOOL
 #include "gl_ate_agent.h"
+#endif
 
 /*******************************************************************************
  *                              C O N S T A N T S
@@ -211,11 +213,8 @@ void nicCmdEventQueryRxStatistics(IN struct ADAPTER
 {
 	struct PARAM_CUSTOM_ACCESS_RX_STAT *prRxStatistics;
 	struct EVENT_ACCESS_RX_STAT *prEventAccessRxStat;
-	uint32_t u4QueryInfoLen, i;
+	uint32_t u4QueryInfoLen;
 	struct GLUE_INFO *prGlueInfo;
-	uint32_t *prElement;
-	uint32_t u4Temp;
-	/* P_CMD_ACCESS_RX_STAT                  prCmdRxStat, prRxStat; */
 
 	ASSERT(prAdapter);
 	ASSERT(prCmdInfo);
@@ -234,32 +233,6 @@ void nicCmdEventQueryRxStatistics(IN struct ADAPTER
 			prEventAccessRxStat->u4TotalNum;
 
 		u4QueryInfoLen = sizeof(struct CMD_ACCESS_RX_STAT);
-
-		if (prRxStatistics->u4SeqNum == u4RxStatSeqNum) {
-			prElement = &g_HqaRxStat.MAC_FCS_Err;
-			for (i = 0; i < HQA_RX_STATISTIC_NUM; i++) {
-				u4Temp = ntohl(
-					prEventAccessRxStat->au4Buffer[i]);
-				kalMemCopy(prElement, &u4Temp, 4);
-
-				if (i < (HQA_RX_STATISTIC_NUM - 1))
-					prElement++;
-			}
-
-			g_HqaRxStat.AllMacMdrdy0 = ntohl(
-				prEventAccessRxStat->au4Buffer[i]);
-			i++;
-			g_HqaRxStat.AllMacMdrdy1 = ntohl(
-				prEventAccessRxStat->au4Buffer[i]);
-			/* i++; */
-			/* g_HqaRxStat.AllFCSErr0 =
-			 * ntohl(prEventAccessRxStat->au4Buffer[i]);
-			 */
-			/* i++; */
-			/* g_HqaRxStat.AllFCSErr1 =
-			 * ntohl(prEventAccessRxStat->au4Buffer[i]);
-			 */
-		}
 
 		DBGLOG(INIT, ERROR,
 		       "MT6632 : RX Statistics Test SeqNum = %d, TotalNum = %d\n",
@@ -297,8 +270,6 @@ void nicCmdEventPfmuDataRead(IN struct ADAPTER *prAdapter,
 		prEventPfmuDataRead = (union PFMU_DATA *) (pucEventBuf);
 
 		u4QueryInfoLen = sizeof(union PFMU_DATA);
-
-		g_rPfmuData = *prEventPfmuDataRead;
 	}
 
 	DBGLOG(INIT, INFO, "=========== Before ===========\n");
@@ -377,9 +348,6 @@ void nicCmdEventPfmuTagRead(IN struct ADAPTER *prAdapter,
 		   sizeof(struct EVENT_PFMU_TAG_READ));
 
 	u4QueryInfoLen = sizeof(union CMD_TXBF_ACTION);
-
-	g_rPfmuTag1 = prPfumTagRead->ru4TxBfPFMUTag1;
-	g_rPfmuTag2 = prPfumTagRead->ru4TxBfPFMUTag2;
 
 	DBGLOG(INIT, INFO,
 	       "========================== (R)Tag1 info ==========================\n");

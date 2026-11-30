@@ -22,9 +22,15 @@ def read_list(path):
 def generate(tree):
     build = (tree / 'mindone/modules/BUILD.bazel').read_text()
     targets = {}
-    for block in re.findall(r'^ddk_module\(\n(.*?)\n\)\n', build, re.M | re.S):
+    umbrellas = {}
+    for kind, block in re.findall(r'^(ddk_module|ddk_submodule)\(\n(.*?)\n\)\n', build, re.M | re.S):
         name = re.search(r'^    name = "([^"]+)"', block, re.M)[1]
-        out = re.search(r'^    out = "([^"]+)"', block, re.M)[1]
+        out_match = re.search(r'^    out = "([^"]+)"', block, re.M)
+        if not out_match:
+            deps_match = re.search(r'^    deps = \[(.*?)\]', block, re.M | re.S)
+            umbrellas[name] = re.findall(r'":([^"]+)"', deps_match[1]) if deps_match else []
+            continue
+        out = out_match[1]
         sources = re.search(r'^    srcs = \[(.*?)\]', block, re.M | re.S)
         directories = sorted({path.split('/')[0] for path in re.findall(r'"([^"]+)"', sources[1])}) if sources else []
         for directory in directories:
@@ -34,7 +40,13 @@ def generate(tree):
             raise ValueError(f'{name}: duplicate target or no sources')
         targets[name] = (out, directories)
     group = re.search(r'^kernel_module_group\(\n    name = "mindone_modules",\n    srcs = \[(.*?)\]', build, re.M | re.S)
-    selected = set(re.findall(r'":([^"]+)"', group[1]))
+    raw_selected = set(re.findall(r'":([^"]+)"', group[1]))
+    selected = set()
+    for item in raw_selected:
+        if item in umbrellas:
+            selected.update(umbrellas[item])
+        else:
+            selected.add(item)
     if selected - set(targets):
         raise ValueError('mindone_modules names unknown targets: ' + ', '.join(sorted(selected - set(targets))))
     in_tree_block = re.search(r'^_MINDONE_IN_TREE_MODULES = \[(.*?)\]', (tree / 'mindone/BUILD.bazel').read_text(), re.M | re.S)

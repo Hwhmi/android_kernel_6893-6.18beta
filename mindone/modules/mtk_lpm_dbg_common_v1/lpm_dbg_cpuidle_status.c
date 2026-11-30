@@ -8,6 +8,7 @@
 #include <linux/cpuidle.h>
 #include <linux/sched/clock.h>
 #include <linux/cpu.h>
+#include <linux/smp.h>
 #include <linux/kthread.h>
 #include <linux/mutex.h>
 #include <linux/delay.h>
@@ -338,92 +339,55 @@ void mtk_cpuidle_prof_ratio_dump(char **ToUserBuf, size_t *size)
 	*size = sz;
 }
 
-#define MTK_CPUIDLE_STATE_EN_GET	(0)
-#define MTK_CPUIDLE_STATE_EN_SET	(1)
-
-struct MTK_CSTATE_INFO {
-	unsigned int type;
-	long val;
-};
-
-static struct MTK_CSTATE_INFO state_info;
-
-static int mtk_per_cpuidle_state_param(void *pData)
+static void mtk_cpuidle_fetch_drv(void *data)
 {
-	int i;
-	struct cpuidle_driver *drv = cpuidle_get_driver();
-	struct MTK_CSTATE_INFO *info = (struct MTK_CSTATE_INFO *)pData;
-	int suspend_type = lpm_suspend_type_get();
+	struct cpuidle_driver **out = data;
 
-	if (!drv || !info)
-		return 0;
-
-	for (i = drv->state_count - 1; i > 0; i--) {
-		if ((suspend_type == LPM_SUSPEND_S2IDLE) &&
-			!strcmp(drv->states[i].name, S2IDLE_STATE_NAME))
-			continue;
-		if (info->type == MTK_CPUIDLE_STATE_EN_SET) {
-			mtk_cpuidle_set_param(drv, i, IDLE_PARAM_EN,
-					      !!info->val);
-		} else if (info->type == MTK_CPUIDLE_STATE_EN_GET)
-			info->val += mtk_cpuidle_get_param(drv, i,
-					      IDLE_PARAM_EN);
-		else
-			break;
-	}
-
-	/* do_exit(0) removed: this is a kthread_create() threadfn --
-	 * the kernel kthread() wrapper already calls do_exit(ret)
-	 * after we return, so this was redundant (and do_exit is not
-	 * exported for modules to call directly on this kernel anyway). */
-	return 0;
+	*out = cpuidle_get_driver();
 }
 
-static int mtk_per_cpuidle_s2dile_param(void *pData)
+static int mtk_cpuidle_collect_drivers(struct cpuidle_driver **drvs, int max_drvs)
 {
-	int i;
-	struct cpuidle_driver *drv = cpuidle_get_driver();
-	struct MTK_CSTATE_INFO *info = (struct MTK_CSTATE_INFO *)pData;
-	int suspend_type = lpm_suspend_type_get();
+	int cpu, n = 0, j;
 
-	if (!drv || !info)
-		return 0;
+	cpus_read_lock();
+	for_each_online_cpu(cpu) {
+		struct cpuidle_driver *drv = NULL;
+		bool seen = false;
 
-	i = drv->state_count - 1;
-	if ((suspend_type == LPM_SUSPEND_S2IDLE) &&
-		!strcmp(drv->states[i].name, S2IDLE_STATE_NAME)) {
-		if (info->type == MTK_CPUIDLE_STATE_EN_SET) {
-			mtk_cpuidle_set_param(drv, i, IDLE_PARAM_EN,
-					      !!info->val);
+		if (smp_call_function_single(cpu, mtk_cpuidle_fetch_drv, &drv, 1) || !drv)
+			continue;
+		for (j = 0; j < n; j++) {
+			if (drvs[j] == drv) {
+				seen = true;
+				break;
+			}
 		}
+		if (!seen && n < max_drvs)
+			drvs[n++] = drv;
 	}
-	/* do_exit(0) removed: this is a kthread_create() threadfn --
-	 * the kernel kthread() wrapper already calls do_exit(ret)
-	 * after we return, so this was redundant (and do_exit is not
-	 * exported for modules to call directly on this kernel anyway). */
-	return 0;
+	cpus_read_unlock();
+
+	return n;
 }
 
 void mtk_cpuidle_state_enable(bool en)
 {
-	int cpu;
-	struct task_struct *task;
-
-	state_info.type = MTK_CPUIDLE_STATE_EN_SET;
-	state_info.val = (long)en;
+	struct cpuidle_driver *drvs[NR_CPUS];
+	int suspend_type = lpm_suspend_type_get();
+	int n, d, i;
 
 	cpuidle_pause_and_lock();
+	n = mtk_cpuidle_collect_drivers(drvs, ARRAY_SIZE(drvs));
+	for (d = 0; d < n; d++) {
+		struct cpuidle_driver *drv = drvs[d];
 
-	for_each_possible_cpu(cpu) {
-		task = kthread_create(mtk_per_cpuidle_state_param,
-				&state_info, "mtk_cpuidle_state_enable");
-		if (IS_ERR(task)) {
-			pr_info("[name:mtk_lpm][P] mtk_cpuidle_state_enable failed\n");
-			cpuidle_resume_and_unlock();
-			return;
+		for (i = drv->state_count - 1; i > 0; i--) {
+			if ((suspend_type == LPM_SUSPEND_S2IDLE) &&
+			    !strcmp(drv->states[i].name, S2IDLE_STATE_NAME))
+				continue;
+			mtk_cpuidle_set_param(drv, i, IDLE_PARAM_EN, !!en);
 		}
-		kthread_bind(task, cpu);
-		wake_up_process(task);
 	}
 
 	if (!en)
@@ -434,26 +398,22 @@ void mtk_cpuidle_state_enable(bool en)
 
 int mtk_s2idle_state_enable(bool en)
 {
-	int cpu;
-	struct task_struct *task;
-
-	state_info.type = MTK_CPUIDLE_STATE_EN_SET;
-	state_info.val = (long)en;
+	struct cpuidle_driver *drvs[NR_CPUS];
+	int suspend_type = lpm_suspend_type_get();
+	int n, d, i;
 
 	cpuidle_pause_and_lock();
+	n = mtk_cpuidle_collect_drivers(drvs, ARRAY_SIZE(drvs));
+	for (d = 0; d < n; d++) {
+		struct cpuidle_driver *drv = drvs[d];
 
-	for_each_possible_cpu(cpu) {
-		task = kthread_create(mtk_per_cpuidle_s2dile_param,
-				&state_info, "mtk_s2idle_state_enable");
-		if (IS_ERR(task)) {
-			pr_info("[name:mtk_lpm][P] create s2idle change thread failed\n");
-			cpuidle_resume_and_unlock();
-			return -1;
-		}
-		kthread_bind(task, cpu);
-		wake_up_process(task);
+		if (drv->state_count < 1)
+			continue;
+		i = drv->state_count - 1;
+		if ((suspend_type == LPM_SUSPEND_S2IDLE) &&
+		    !strcmp(drv->states[i].name, S2IDLE_STATE_NAME))
+			mtk_cpuidle_set_param(drv, i, IDLE_PARAM_EN, !!en);
 	}
-
 	cpuidle_resume_and_unlock();
 
 	return 0;
@@ -467,25 +427,24 @@ unsigned long long mtk_cpuidle_state_last_dis_ms(void)
 
 long mtk_cpuidle_state_enabled(void)
 {
-	int cpu;
-	long ret;
-	struct task_struct *task;
+	struct cpuidle_driver *drvs[NR_CPUS];
+	int suspend_type = lpm_suspend_type_get();
+	long val = 0;
+	int n, d, i;
 
-	state_info.type = MTK_CPUIDLE_STATE_EN_GET;
-	state_info.val = 0;
-	for_each_possible_cpu(cpu) {
-		task = kthread_create(mtk_per_cpuidle_state_param,
-			(void *)&state_info, "mtk_cpuidle_state_enabled");
-		if (IS_ERR(task)) {
-			pr_info("[name:mtk_lpm][P] mtk_cpuidle_state_enabled failed\n");
-			ret = (long)PTR_ERR(task);
-			return ret;
+	n = mtk_cpuidle_collect_drivers(drvs, ARRAY_SIZE(drvs));
+	for (d = 0; d < n; d++) {
+		struct cpuidle_driver *drv = drvs[d];
+
+		for (i = drv->state_count - 1; i > 0; i--) {
+			if ((suspend_type == LPM_SUSPEND_S2IDLE) &&
+			    !strcmp(drv->states[i].name, S2IDLE_STATE_NAME))
+				continue;
+			val += mtk_cpuidle_get_param(drv, i, IDLE_PARAM_EN);
 		}
-		kthread_bind(task, cpu);
-		wake_up_process(task);
 	}
 
-	return state_info.val;
+	return val;
 }
 
 static bool mtk_cpuidle_need_dump(unsigned int idx)

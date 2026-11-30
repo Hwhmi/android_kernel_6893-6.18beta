@@ -143,6 +143,7 @@ EXPORT_SYMBOL(wifi_fwlog_onoff_status);
 static int fw_log_wifi_open(struct inode *inode, struct file *file)
 {
 	WIFI_INFO_FUNC("major %d minor %d (pid %d)\n", imajor(inode), iminor(inode), current->pid);
+	connsys_log_reader_get();
 
 	return 0;
 }
@@ -150,6 +151,7 @@ static int fw_log_wifi_open(struct inode *inode, struct file *file)
 static int fw_log_wifi_release(struct inode *inode, struct file *file)
 {
 	WIFI_INFO_FUNC("major %d minor %d (pid %d)\n", imajor(inode), iminor(inode), current->pid);
+	connsys_log_reader_put();
 
 	return 0;
 }

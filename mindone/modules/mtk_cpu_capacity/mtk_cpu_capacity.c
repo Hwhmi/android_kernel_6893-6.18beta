@@ -4,6 +4,7 @@
 #include <linux/arch_topology.h>
 #include <linux/cpu.h>
 #include <linux/cpumask.h>
+#include <linux/cpuset.h>
 #include <linux/energy_model.h>
 #include <linux/io.h>
 #include <linux/module.h>
@@ -205,6 +206,8 @@ static int __init mtk_cpu_capacity_init(void)
 				pd_capacity_tbl[i].caps[0]);
 		}
 	}
+
+	rebuild_sched_domains();
 
 	return 0;
 

@@ -9,9 +9,11 @@ int test_commits(void);
 int test_opp_num(void);
 int test_signed_opp_num(void);
 unsigned int test_working_freq(int idx);
+unsigned int test_working_power(int idx);
 unsigned int test_signed_freq(int idx);
 int test_segment_upbound(void);
 int test_cooling_live(void);
+void test_gpu_loading(bool ok, unsigned int load);
 void test_wrapper_eb(int eb, int error);
 void test_wrapper_drop_gpuppm(int drop);
 
@@ -51,7 +53,8 @@ struct thermal_cooling_device *thermal_of_cooling_device_register(struct device_
 	if (register_error)
 		return ERR_PTR(register_error);
 	assert(!cdev_live);
-	assert(ops && ops->get_max_state && ops->get_cur_state && ops->set_cur_state);
+	assert(ops && ops->get_max_state && ops->get_cur_state && ops->set_cur_state &&
+		ops->get_requested_power && ops->state2power && ops->power2state);
 	cdev = (struct thermal_cooling_device){ type, devdata, np, ops, 0 };
 	if (ops->get_max_state(&cdev, &cdev.max_state))
 		return ERR_PTR(-EINVAL);
@@ -262,6 +265,68 @@ int main(int argc, char **argv)
 		assert(test_probe(&pdev) == 0);
 		assert(register_calls == 2 && cdev_live && test_cooling_live());
 		assert(get_state() == 0 && row() == GPUPPM_DEFAULT_IDX && limits().ceiling == 0);
+	} else if (!strcmp(name, "noop-repeat")) {
+		boot(SEGMENT_MT6789);
+		test_power(1);
+		assert(set_state(5) == 0);
+		assert(get_state() == 5 && row() == 5);
+		test_wrapper_drop_gpuppm(1);
+		assert(set_state(5) == 0);
+		assert(get_state() == 5 && row() == 5);
+		assert(set_state(6) == -ENOENT);
+		test_wrapper_drop_gpuppm(0);
+		assert(set_state(0) == 0);
+		test_wrapper_drop_gpuppm(1);
+		assert(set_state(0) == 0);
+		test_wrapper_drop_gpuppm(0);
+	} else if (!strcmp(name, "power-actor")) {
+		boot(SEGMENT_MT6789);
+		uint32_t power = 1234;
+		unsigned long st = ULONG_MAX;
+		assert(cdev.ops->get_requested_power(&cdev, &power) == 0);
+		assert(power == 0);
+		test_power(1);
+		ged(0);
+		test_gpu_loading(true, 100);
+		assert(cdev.ops->get_requested_power(&cdev, &power) == 0);
+		assert(power == test_working_power(0));
+		ged(10);
+		assert(cdev.ops->get_requested_power(&cdev, &power) == 0);
+		assert(power == test_working_power(10));
+		for (unsigned long s = 0; s <= cdev.max_state; s++) {
+			assert(cdev.ops->state2power(&cdev, s, &power) == 0);
+			assert(power == test_working_power((int)s));
+			assert(cdev.ops->power2state(&cdev, power, &st) == 0);
+			assert(st == s);
+		}
+		assert(cdev.ops->state2power(&cdev, cdev.max_state + 1, &power) == -EINVAL);
+		assert(cdev.ops->power2state(&cdev, test_working_power(0) + 500, &st) == 0 && st == 0);
+		assert(cdev.ops->power2state(&cdev, test_working_power(5) - 1, &st) == 0 && st == 6);
+		assert(cdev.ops->power2state(&cdev, 0, &st) == 0 && st == cdev.max_state);
+		ged(0);
+		test_gpu_loading(true, 50);
+		assert(cdev.ops->get_requested_power(&cdev, &power) == 0);
+		assert(power == test_working_power(0) / 2);
+		assert(cdev.ops->power2state(&cdev, power, &st) == 0 && st == 0);
+		assert(cdev.ops->power2state(&cdev, test_working_power(10) / 2, &st) == 0 && st == 10);
+		assert(cdev.ops->power2state(&cdev, UINT_MAX, &st) == 0 && st == 0);
+		test_gpu_loading(true, 0);
+		assert(cdev.ops->get_requested_power(&cdev, &power) == 0);
+		assert(power == 0);
+		assert(cdev.ops->power2state(&cdev, 0, &st) == 0 && st == cdev.max_state);
+		assert(cdev.ops->power2state(&cdev, 10, &st) == 0 && st == 0);
+		test_gpu_loading(true, 150);
+		assert(cdev.ops->get_requested_power(&cdev, &power) == 0);
+		assert(power == test_working_power(0));
+		test_gpu_loading(false, 25);
+		assert(cdev.ops->get_requested_power(&cdev, &power) == 0);
+		assert(power == test_working_power(0));
+		test_gpu_loading(true, 50);
+		assert(cdev.ops->get_requested_power(&cdev, &power) == 0);
+		test_power(0);
+		assert(cdev.ops->get_requested_power(&cdev, &power) == 0);
+		assert(power == 0);
+		assert(cdev.ops->power2state(&cdev, test_working_power(10), &st) == 0 && st == 10);
 	} else if (!strcmp(name, "remove-order")) {
 		boot(SEGMENT_MT6789);
 		test_remove(&pdev);

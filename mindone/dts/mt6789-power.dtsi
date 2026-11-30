@@ -227,7 +227,7 @@
 
 		opp15 {
 			opp-hz = <0x00 0x353a1940>;
-			opp-microvolt = "", "\f5";
+			opp-microvolt = <0xc3500>;
 		};
 
 		opp16 {
