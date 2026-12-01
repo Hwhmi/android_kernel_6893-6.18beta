@@ -167,6 +167,7 @@ struct ccmni_ctl_block {
 	unsigned int       md_sta;
 	struct wakeup_source   *ccmni_wakelock;
 	char               wakelock_name[16];
+	unsigned long      rx_wakeup_jiffies;
 	unsigned long long net_rx_delay[4];
 };
 

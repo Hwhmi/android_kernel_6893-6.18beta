@@ -1081,6 +1081,7 @@ static int mt635x_auxadc_read_raw(struct iio_dev *indio_dev,
 	const struct auxadc_channels *auxadc_chan;
 	int auxadc_out = 0, imp_current = 0;
 	int ret;
+	bool need_wake;
 
 	if (chan->channel == AUXADC_IMP_SAMPLE && mask == IIO_CHAN_INFO_SCALE) {
 		auxadc_chan = &auxadc_chans[AUXADC_IMP_SAMPLE];
@@ -1093,8 +1094,13 @@ static int mt635x_auxadc_read_raw(struct iio_dev *indio_dev,
 	if (chan->channel == AUXADC_IMP_SAMPLE && mask != IIO_CHAN_INFO_RAW)
 		return -EINVAL;
 
+	need_wake = chan->channel == AUXADC_IMP ||
+		    chan->channel == AUXADC_IMP_SAMPLE ||
+		    chan->channel == AUXADC_IMIX_R;
+
 	mutex_lock(&adc_dev->lock);
-	pm_stay_awake(adc_dev->dev);
+	if (need_wake)
+		pm_stay_awake(adc_dev->dev);
 
 	if (chan->channel == AUXADC_IMP || chan->channel == AUXADC_IMP_SAMPLE) {
 		ret = mt6358_recover_dummy_load(adc_dev);
@@ -1160,7 +1166,8 @@ static int mt635x_auxadc_read_raw(struct iio_dev *indio_dev,
 		ret = IIO_VAL_INT_MULTIPLE;
 	}
 err:
-	pm_relax(adc_dev->dev);
+	if (need_wake)
+		pm_relax(adc_dev->dev);
 	mutex_unlock(&adc_dev->lock);
 	return ret;
 }

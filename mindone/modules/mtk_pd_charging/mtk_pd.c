@@ -821,19 +821,19 @@ static int pd_dcs_set_charger(struct chg_alg_device *alg, int vbus)
 			pd->charging_current2);
 		pd_hal_enable_charger(alg, CHG2, false);
 		pd_hal_charger_enable_chip(alg, CHG2, false);
-		pd_hal_enable_termination(alg, CHG1, true);
+		pd_hal_enable_termination(alg, CHG1, false);
 		return -1;
 	}
 
 	chg2_chip_enabled = pd_hal_is_chip_enable(alg, CHG2);
-	pd_err("chg2_en:%d %d %d\n",
+	pd_dbg("chg2_en:%d %d %d\n",
 		chg2_enable, chg2_chip_enabled, pd->state);
 	if (!chg2_enable) {
 		if (chg2_chip_enabled) {
 			pd_hal_enable_charger(alg, CHG2, false);
 			pd_hal_charger_enable_chip(alg, CHG2, false);
 		}
-		pd_hal_enable_termination(alg, CHG1, true);
+		pd_hal_enable_termination(alg, CHG1, false);
 	} else if (pd->state == PD_RUN) {
 		if (!chg2_chip_enabled)
 			pd_hal_charger_enable_chip(alg, CHG2, true);
@@ -876,7 +876,7 @@ static int pd_dcs_set_charger(struct chg_alg_device *alg, int vbus)
 			pd_hal_charger_enable_chip(alg, CHG2, false);
 		}
 		pd_hal_set_eoc_current(alg, CHG1, 150000);
-		pd_hal_enable_termination(alg, CHG1, true);
+		pd_hal_enable_termination(alg, CHG1, false);
 	} else {
 		pd_err("%s state error!", __func__);
 		return -1;
@@ -918,7 +918,7 @@ static int __pd_run(struct chg_alg_device *alg)
 		if (alg->config == DUAL_CHARGERS_IN_SERIES) {
 			pd_hal_enable_charger(alg, CHG2, false);
 			pd_hal_charger_enable_chip(alg, CHG2, false);
-			pd_hal_enable_termination(alg, CHG1, true);
+			pd_hal_enable_termination(alg, CHG1, false);
 		}
 		pd->state = PD_HW_READY;
 		return ALG_DONE;
@@ -1059,7 +1059,7 @@ static int _pd_stop_algo(struct chg_alg_device *alg)
 			pd_hal_enable_charger(alg, CHG2, false);
 			pd_hal_charger_enable_chip(alg,
 				CHG2, false);
-			pd_hal_enable_termination(alg, CHG1, true);
+			pd_hal_enable_termination(alg, CHG1, false);
 		}
 		break;
 	default:
@@ -1118,7 +1118,7 @@ static int pd_full_evt(struct chg_alg_device *alg)
 					pd_hal_set_eoc_current(alg,
 						CHG1, 150000);
 					pd_hal_enable_termination(alg,
-						CHG1, true);
+						CHG1, false);
 				} else {
 					pd->state = PD_TUNING;
 					mutex_lock(&pd->data_lock);
@@ -1168,7 +1168,7 @@ static int pd_plugout_reset(struct chg_alg_device *alg)
 			pd_hal_enable_charger(alg, CHG2, false);
 			pd_hal_charger_enable_chip(alg,
 				CHG2, false);
-			pd_hal_enable_termination(alg, CHG1, true);
+			pd_hal_enable_termination(alg, CHG1, false);
 		}
 		pd->pd_cap_max_watt = -1;
 		pd->pd_idx = -1;

@@ -91,11 +91,13 @@ static void imp_timeout_handler(struct mt635x_auxadc_device *device, bool timeou
 static int auxadc_bootstrap_imix_r(struct mt635x_auxadc_device *device)
 {
     CHECK(device->lock.held);
+    CHECK(wake_count == 1);
     return -ENODATA;
 }
 static int mt6358_recover_dummy_load(struct mt635x_auxadc_device *device)
 {
     CHECK(device->lock.held);
+    CHECK(wake_count == 1);
     return 0;
 }
 static int auxadc_get_imp_ibat(struct mt635x_auxadc_device *device) { return 17; }
@@ -110,7 +112,7 @@ static int get_auxadc_out(struct mt635x_auxadc_device *device, const struct auxa
 static int calibration(struct mt635x_auxadc_device *device, int value, int precision)
 {
     CHECK(device->lock.held);
-    CHECK(wake_count == 1);
+    CHECK(wake_count == 0);
     CHECK(precision == 10);
     return cali_error ? cali_error : value + 7;
 }

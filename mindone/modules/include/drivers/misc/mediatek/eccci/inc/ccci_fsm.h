@@ -14,6 +14,7 @@ enum MD_IRQ_TYPE {
 int ccci_fsm_init(int md_id);
 int ccci_fsm_recv_control_packet(int md_id, struct sk_buff *skb);
 int ccci_fsm_recv_status_packet(int md_id, struct sk_buff *skb);
+void ccci_fsm_poller_wake(int md_id);
 int ccci_fsm_recv_md_interrupt(int md_id, enum MD_IRQ_TYPE type);
 long ccci_fsm_ioctl(int md_id, unsigned int cmd, unsigned long arg);
 enum MD_STATE ccci_fsm_get_md_state(int md_id);

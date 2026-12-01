@@ -2118,7 +2118,9 @@ static enum hrtimer_restart tx_done_action(struct hrtimer *timer)
 static int dpmaif_tx_done_kernel_thread(void *arg)
 {
 	struct dpmaif_tx_queue *txq = (struct dpmaif_tx_queue *)arg;
+#if DPMAIF_TRAFFIC_MONITOR_INTERVAL
 	struct hif_dpmaif_ctrl *hif_ctrl = dpmaif_ctrl;
+#endif
 	int ret, affinity_set = -1, tx_aff;
 	unsigned int L2TISAR0;
 	struct cpumask tmask;
@@ -3872,7 +3874,9 @@ static int dpmaif_stop(unsigned char hif_id)
 	/* rx rx clear */
 	dpmaif_stop_rx_sw(hif_id);
 	/* stop debug mechnism */
+#if DPMAIF_TRAFFIC_MONITOR_INTERVAL
 	timer_delete(&dpmaif_ctrl->traffic_monitor);
+#endif
 
 	/* 3. todo: reset IP */
 	/* CG set */

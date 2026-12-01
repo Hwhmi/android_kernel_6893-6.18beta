@@ -82,11 +82,11 @@ static int fsm_poll_main(void *data)
 	unsigned long idle;
 
 	while (1) {
-		md_state = ccci_fsm_get_md_state(poller_ctl->md_id);
-		if (md_state != READY
-			||
+		wait_event_idle(poller_ctl->status_rx_wq,
 			ccci_port_get_critical_user(poller_ctl->md_id,
-				CRIT_USR_MDLOG) != 1)
+				CRIT_USR_MDLOG) == 1);
+		md_state = ccci_fsm_get_md_state(poller_ctl->md_id);
+		if (md_state != READY)
 			goto next;
 		poller_ctl->poller_state = FSM_POLLER_WAITING_RESPONSE;
 		poller_ctl->latest_poll_start_time = local_clock();
@@ -161,6 +161,14 @@ int fsm_poller_init(struct ccci_fsm_poller *poller_ctl)
 	return 0;
 }
 
+
+void ccci_fsm_poller_wake(int md_id)
+{
+	struct ccci_fsm_ctl *ctl = fsm_get_entity_by_md_id(md_id);
+
+	if (ctl)
+		wake_up(&ctl->poller_ctl.status_rx_wq);
+}
 
 int ccci_fsm_recv_status_packet(int md_id, struct sk_buff *skb)
 {

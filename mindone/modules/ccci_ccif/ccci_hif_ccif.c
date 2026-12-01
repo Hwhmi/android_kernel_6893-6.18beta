@@ -798,6 +798,7 @@ static int ccif_check_flow_ctrl(struct md_ccif_ctrl *md_ctrl,
 	return ret;
 }
 
+#if CCIF_TRAFFIC_MONITOR_INTERVAL
 static void md_ccif_traffic_work_func(struct work_struct *work)
 {
 	struct ccci_hif_traffic *traffic_inf =
@@ -897,6 +898,7 @@ static void md_ccif_traffic_monitor_func(struct timer_list *t)
 
 	schedule_work(&md_ctrl->traffic_info.traffic_work_struct);
 }
+#endif
 
 atomic_t lb_dl_q;
 /*this function may be called from both workqueue and softirq (NAPI)*/
@@ -1148,10 +1150,6 @@ static int md_ccif_send(unsigned char hif_id, int channel_id)
 			APCCIF_BUSY, 1 << channel_id);
 		ccif_write32(md_ctrl->ccif_ap_base,
 			APCCIF_TCHNUM, channel_id);
-		CCCI_REPEAT_LOG(md_ctrl->md_id, TAG,
-			"CCIF start=0x%x\n",
-			ccif_read32(md_ctrl->ccif_ap_base,
-				APCCIF_START));
 	}
 	return 0;
 }
@@ -1202,17 +1200,14 @@ void md_ccif_reset_queue(unsigned char hif_id, unsigned char for_start)
 		(struct md_ccif_ctrl *)ccci_hif_get_by_id(hif_id);
 	unsigned long flags;
 
+#if CCIF_TRAFFIC_MONITOR_INTERVAL
 	if (for_start) {
 		mod_timer(&md_ctrl->traffic_monitor,
 			jiffies + CCIF_TRAFFIC_MONITOR_INTERVAL * HZ);
 	} else {
 		timer_delete(&md_ctrl->traffic_monitor);
-		/*
-		 *ccci_reset_ccif_hw(md_ctrl->md_id,
-		 *	ccif_id, md_ctrl->ccif_ap_base,
-		 *	md_ctrl->ccif_md_base, md_ctrl);
-		 */
 	}
+#endif
 
 	CCCI_NORMAL_LOG(md_ctrl->md_id, TAG, "%s\n", __func__);
 	for (i = 0; i < QUEUE_NUM; ++i) {
@@ -2362,10 +2357,12 @@ int ccci_ccif_hif_init(struct platform_device *pdev,
 	/* ccif_ctrl = md_ctrl; */
 	INIT_WORK(&md_ctrl->ccif_sram_work, md_ccif_sram_rx_work);
 
+#if CCIF_TRAFFIC_MONITOR_INTERVAL
 	timer_setup(&md_ctrl->traffic_monitor, md_ccif_traffic_monitor_func, 0);
-	md_ctrl->heart_beat_counter = 0;
 	INIT_WORK(&md_ctrl->traffic_info.traffic_work_struct,
 		md_ccif_traffic_work_func);
+#endif
+	md_ctrl->heart_beat_counter = 0;
 
 	md_ctrl->channel_id = 0;
 	md_ctrl->md_id = md_id;

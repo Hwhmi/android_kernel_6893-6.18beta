@@ -388,6 +388,8 @@ static int fsm_ccism_init_ack_handler(int md_id, int data)
 	struct ccci_smem_region *ccism_scp =
 		ccci_md_get_smem_by_user_id(md_id, SMEM_USER_CCISM_SCP);
 
+	if (!ccism_scp || !ccism_scp->base_ap_view_vir)
+		return -ENODEV;
 	memset_io(ccism_scp->base_ap_view_vir, 0, ccism_scp->size);
 	ccci_scp_ipi_send(md_id, CCCI_OP_SHM_INIT,
 		&ccism_scp->base_ap_view_phy);
@@ -511,14 +513,13 @@ int fsm_scp_init(struct ccci_fsm_scp *scp_ctl, struct device *dev)
 #endif
 
 #ifdef FEATURE_SCP_CCCI_SUPPORT
-	scp_A_register_notify(&apsync_notifier);
-
 	scp_ctl->md_id = MD_SYS1;
 
 	INIT_WORK(&scp_ctl->scp_md_state_sync_work,
 		ccci_scp_md_state_sync_work);
 	register_ccci_sys_call_back(scp_ctl->md_id, CCISM_SHM_INIT_ACK,
 		fsm_ccism_init_ack_handler);
+	scp_A_register_notify(&apsync_notifier);
 #endif
 
 	register_ccci_sys_call_back(scp_ctl->md_id, MD_SIM_TYPE,

@@ -510,12 +510,25 @@ ddk_submodule(
         "include/drivers/misc/mediatek/eccci/hif",
         "include/drivers/misc/mediatek/eccci/port",
         "include/drivers/misc/mediatek/eccci/fsm",
+        "include/drivers/misc/mediatek/scp/include",
+        "include/drivers/misc/mediatek/scp/rv",
+        "include/include",
+        "include",
     ],
-    copts = _MINDONE_COPTS,
+    local_defines = [
+        "CCCI_KMODULE_ENABLE=1",
+        "CONFIG_MTK_TINYSYS_SCP_SUPPORT=1",
+    ],
+    copts = _MINDONE_COPTS + [
+        "-include",
+        "mtk_sip_svc_ext.h",
+    ],
     deps = [
         ":mindone_headers",
         ":ccci_md_all",
         ":ccci_util_lib",
+        ":mindone_batch_l2_1",
+        ":scp",
     ],
 )
 

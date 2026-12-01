@@ -1002,19 +1002,21 @@ int port_recv_skb(struct port_t *port, struct sk_buff *skb)
 		port->flags &= ~PORT_F_RX_FULLED;
 		if (port->flags & PORT_F_ADJUST_HEADER)
 			port_adjust_skb(port, skb);
-		if (ccci_h->channel == CCCI_STATUS_RX)
+		if (ccci_h->channel == CCCI_STATUS_RX) {
 			port->skb_handler(port, skb);
-		else  {
-			__skb_queue_tail(&port->rx_skb_list, skb);
-			if (ccci_h->channel == CCCI_SYSTEM_RX) {
-				ts_nsec = sched_clock();
-				rem_nsec = do_div(ts_nsec, 1000000000);
-				CCCI_HISTORY_LOG(port->md_id, TAG,
-					"[%5lu.%06lu]sysmsg+%08x %08x %04x\n",
-					(unsigned long)ts_nsec, rem_nsec / 1000,
-					ccci_h->data[1], ccci_h->reserved,
-					ccci_h->seq_num);
-			}
+			atomic_inc(&port->rx_pkg_cnt);
+			spin_unlock_irqrestore(&port->rx_skb_list.lock, flags);
+			return 0;
+		}
+		__skb_queue_tail(&port->rx_skb_list, skb);
+		if (ccci_h->channel == CCCI_SYSTEM_RX) {
+			ts_nsec = sched_clock();
+			rem_nsec = do_div(ts_nsec, 1000000000);
+			CCCI_HISTORY_LOG(port->md_id, TAG,
+				"[%5lu.%06lu]sysmsg+%08x %08x %04x\n",
+				(unsigned long)ts_nsec, rem_nsec / 1000,
+				ccci_h->data[1], ccci_h->reserved,
+				ccci_h->seq_num);
 		}
 
 		atomic_inc(&port->rx_pkg_cnt);
@@ -1138,8 +1140,10 @@ int port_user_register(struct port_t *port)
 	if (rx_ch == CCCI_UART2_RX)
 		proxy_set_critical_user(proxy_p, CRIT_USR_MUXD, 1);
 	if (rx_ch == CCCI_MD_LOG_RX || (rx_ch == CCCI_SMEM_CH &&
-		strcmp(port->name, "ccci_ccb_dhl") == 0))
+		strcmp(port->name, "ccci_ccb_dhl") == 0)) {
 		proxy_set_critical_user(proxy_p, CRIT_USR_MDLOG, 1);
+		ccci_fsm_poller_wake(md_id);
+	}
 	if (rx_ch == CCCI_UART1_RX)
 		proxy_set_critical_user(proxy_p, CRIT_USR_META, 1);
 	return 0;
@@ -2149,6 +2153,8 @@ int ccci_port_get_critical_user(int md_id, unsigned int user_id)
 	}
 	CHECK_MD_ID(md_id);
 	proxy_p = GET_PORT_PROXY(md_id);
+	if (!proxy_p)
+		return 0;
 	return proxy_get_critical_user(proxy_p, user_id);
 }
 

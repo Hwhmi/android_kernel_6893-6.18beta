@@ -175,9 +175,10 @@ int main(void)
 	hal.vbus = 5000;
 	hal.cur = 2000;
 	hal.idx = 0;
+	hal.chg1_term = true;
 	assert(__pd_run(&alg) == ALG_RUNNING);
 	assert(!hal.chg2_chip_en && !hal.chg2_en && hal.chg2_chip_on_calls == 0);
-	assert(hal.chg1_term);
+	assert(!hal.chg1_term);
 	assert(hal.chg1_iin == 2000000 && hal.chg1_ichg == 1680000 && hal.chg1_cv == 4400000);
 
 	init_pd(&pd, &alg);
@@ -194,7 +195,7 @@ int main(void)
 	hal.uisoc = 80;
 	assert(__pd_run(&alg) == ALG_DONE);
 	assert(!hal.chg2_chip_en && !hal.chg2_en);
-	assert(hal.chg1_term);
+	assert(!hal.chg1_term);
 	assert(pd.state == PD_HW_READY);
 
 	init_pd(&pd, &alg);
@@ -203,9 +204,10 @@ int main(void)
 	hal.idx = 1;
 	hal.chg2_chip_en = true;
 	hal.chg2_en = true;
+	hal.chg1_term = true;
 	pd.state = PD_POSTCC;
 	assert(__pd_run(&alg) == ALG_RUNNING);
-	assert(!hal.chg2_chip_en && !hal.chg2_en && hal.chg1_term);
+	assert(!hal.chg2_chip_en && !hal.chg2_en && !hal.chg1_term);
 
 	return 0;
 }
@@ -213,6 +215,9 @@ int main(void)
 
 MUTATIONS = [
     ('enable CHG2 at 5V', 'bool chg2_enable = vbus > 5000;', 'bool chg2_enable = true;'),
+    ('enable CHG1 termination at 5V',
+     '\t\tpd_hal_enable_termination(alg, CHG1, false);\n\t} else if (pd->state == PD_RUN) {',
+     '\t\tpd_hal_enable_termination(alg, CHG1, true);\n\t} else if (pd->state == PD_RUN) {'),
     ('drop CHG2 CV programming', '\t\tpd_hal_set_cv(alg, CHG2, pd->cv);\n\t\tif (!chg2_chip_enabled) {\n\t\t\tmivr = pd->min_charger_voltage / 1000;\n\t\t\tif (vbus > PD_VBUS_IR_DROP_THRESHOLD &&\n\t\t\t    (unsigned int)(vbus - PD_VBUS_IR_DROP_THRESHOLD) > mivr)\n\t\t\t\tmivr = vbus - PD_VBUS_IR_DROP_THRESHOLD;\n\t\t\tpd_hal_set_mivr(alg, CHG1, mivr * 1000);\n\t\t}\n\n\t\tpd_hal_set_eoc_current(alg, CHG1,',
      '\t\tif (!chg2_chip_enabled) {\n\t\t\tmivr = pd->min_charger_voltage / 1000;\n\t\t\tif (vbus > PD_VBUS_IR_DROP_THRESHOLD &&\n\t\t\t    (unsigned int)(vbus - PD_VBUS_IR_DROP_THRESHOLD) > mivr)\n\t\t\t\tmivr = vbus - PD_VBUS_IR_DROP_THRESHOLD;\n\t\t\tpd_hal_set_mivr(alg, CHG1, mivr * 1000);\n\t\t}\n\n\t\tpd_hal_set_eoc_current(alg, CHG1,'),
     ('drop SOC 80 exit', 'if (uisoc >= pd->pd_stop_battery_soc ||', 'if (0 && (uisoc >= pd->pd_stop_battery_soc ||'),

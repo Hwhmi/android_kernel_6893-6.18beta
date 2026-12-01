@@ -150,7 +150,7 @@ int main(void)
         voltage = 123456;
         int rc = mt635x_auxadc_read_raw(&iio, &temp, &voltage, &current_value, IIO_CHAN_INFO_PROCESSED);
         CHECK(rc == (failure == 1 ? -EIO : failure == 2 ? -ERANGE : IIO_VAL_INT));
-        CHECK(!adc.lock.held && wake_count == 0);
+        CHECK(!adc.lock.held && wake_count == 0 && lock_calls == 0);
         if (failure)
             CHECK(voltage == 123456);
         cases++;

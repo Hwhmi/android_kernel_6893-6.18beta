@@ -1666,7 +1666,10 @@ static int ccmni_rx_callback(int md_id, int ccmni_idx, struct sk_buff *skb,
 	}
 #endif
 
-	__pm_wakeup_event(ctlb->ccmni_wakelock, jiffies_to_msecs(HZ));
+	if (time_after(jiffies, ctlb->rx_wakeup_jiffies)) {
+		ctlb->rx_wakeup_jiffies = jiffies + msecs_to_jiffies(100);
+		__pm_wakeup_event(ctlb->ccmni_wakelock, 200);
+	}
 
 	return 0;
 }
@@ -1711,7 +1714,7 @@ static void ccmni_queue_state_callback(int md_id, int ccmni_idx,
 	case RX_IRQ:
 		mod_timer(ccmni->timer, jiffies + HZ);
 		napi_schedule(ccmni->napi);
-		__pm_wakeup_event(ctlb->ccmni_wakelock, jiffies_to_msecs(HZ));
+		__pm_wakeup_event(ctlb->ccmni_wakelock, 200);
 		break;
 #endif
 

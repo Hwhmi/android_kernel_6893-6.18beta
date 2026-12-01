@@ -4519,7 +4519,9 @@ static int dpmaif_stop(unsigned char hif_id)
 	/* rx clear */
 	dpmaif_stop_rx_sw(hif_id);
 	/* stop debug mechnism */
+#if DPMAIF_TRAFFIC_MONITOR_INTERVAL
 	timer_delete(&dpmaif_ctrl->traffic_monitor);
+#endif
 
 	if (dpmaif_ctrl->tx_sw_solution_enable)
 		dpmaif_smem_tx_stop();

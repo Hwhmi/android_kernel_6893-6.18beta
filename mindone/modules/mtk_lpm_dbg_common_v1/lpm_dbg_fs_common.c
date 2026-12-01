@@ -192,10 +192,9 @@ static ssize_t get_spmfw_version(char *ToUserBuf,
 		lpm_smc_spm(MT_SPM_SMC_UID_FW_TYPE,
 				MT_LPM_SMC_ACT_GET, 0, 0));
 	lpm_dbg_log("spmfw ready: %d\n",
-		(lpm_smc_spm_dbg(MT_SPM_DBG_SMC_UID_RC_SWITCH,
+		lpm_smc_spm_dbg(MT_SPM_DBG_SMC_UID_RC_SWITCH,
 				    MT_LPM_SMC_ACT_GET,
-				    MT_RM_CONSTRAINT_ID_DRAM, -1)
-		& MT_SPM_RC_VALID_FW) ? 1 : 0);
+				    MT_RM_CONSTRAINT_ID_DRAM, -1) ? 1 : 0);
 
 	if (node)
 		of_node_put(node);

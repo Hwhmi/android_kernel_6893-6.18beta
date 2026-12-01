@@ -184,8 +184,15 @@ static void hall_eint_unregister(struct input_dev *input)
 
 static void hall_resume(void)
 {
-	if (hall_irq)
+	int pos;
+
+	if (!hall_irq || hall_gpio < 0)
+		return;
+	mutex_lock(&hall_lock);
+	pos = gpio_get_value(hall_gpio) ? 0 : 1;
+	if (pos != hall_state && !delayed_work_pending(&hall_work))
 		hall_schedule(0);
+	mutex_unlock(&hall_lock);
 }
 
 static ssize_t hall_position_show(struct device *dev,
