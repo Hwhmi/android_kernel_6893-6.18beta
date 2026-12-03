@@ -1098,3 +1098,9 @@ config FUEL_GAUGE_MM8013
 	  capacity, etc.
 
 endif # POWER_SUPPLY
+config CHOPIN_ADC_BATTERY
+	tristate "Chopin ADC battery/gauge driver"
+	depends on POWER_SUPPLY
+	help
+	  ADC based battery gauge for Redmi Note 10 Pro (chopin).
+
