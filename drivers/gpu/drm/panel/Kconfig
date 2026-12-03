@@ -1159,8 +1159,8 @@ config DRM_PANEL_XINPENG_XPP055C272
 endmenu
 config DRM_PANEL_K10A_CHOPIN
 	tristate "K10A LCD panel for Redmi Note 10 Pro (chopin)"
+	depends on DRM_PANEL
 	depends on DRM_MIPI_DSI
-	select DRM_PANEL
 	help
 	  K10A 120Hz LCD panel found on Redmi Note 10 Pro (MT6893).
 
