@@ -825,7 +825,7 @@ static int32_t nvt_check_crc_done_ilm_err(void)
 }
 
 #define DISP_OFF_ADDR 0x2800
-static int nvt_f2c_disp_off(void)
+static int __maybe_unused nvt_f2c_disp_off(void)
 {
 	uint8_t buf[8] = {0};
 	int ret = 0;
