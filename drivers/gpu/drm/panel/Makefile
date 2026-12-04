@@ -1,4 +1,11 @@
 # SPDX-License-Identifier: GPL-2.0
+
+# K10A (chopin) panel: MTK vendor headers include paths, from 7.3.3 tree
+ccflags-$(CONFIG_DRM_PANEL_K10A_CHOPIN) += \
+	-I$(srctree)/drivers/gpu/drm/mediatek/mediatek_v2 \
+	-I$(srctree)/drivers/gpu/drm/mediatek/mediatek_v2/mi_disp \
+	-I$(srctree)/drivers/gpu/drm/mediatek/mediatek_v2/vendor-include \
+	-I$(srctree)/drivers/gpu/drm/mediatek/mediatek_v2/vendor-include/drm
 obj-$(CONFIG_DRM_PANEL_ABT_Y030XX067A) += panel-abt-y030xx067a.o
 obj-$(CONFIG_DRM_PANEL_ARM_VERSATILE) += panel-arm-versatile.o
 obj-$(CONFIG_DRM_PANEL_ASUS_Z00T_TM5P5_NT35596) += panel-asus-z00t-tm5p5-n35596.o
