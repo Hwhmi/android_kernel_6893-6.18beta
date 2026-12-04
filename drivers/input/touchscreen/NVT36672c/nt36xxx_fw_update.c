@@ -29,6 +29,9 @@
 /* display ESD recovery coupling removed for the mainline port */
 #include "nt36xxx.h"
 
+/* 6.18 -Wmissing-prototypes: called asynchronously, no header prototype */
+void Boot_Update_Firmware(struct work_struct *work);
+
 #if BOOT_UPDATE_FIRMWARE
 
 #define SIZE_4KB 4096

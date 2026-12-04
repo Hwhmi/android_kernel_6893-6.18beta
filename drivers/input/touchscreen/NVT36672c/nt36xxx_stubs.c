@@ -13,6 +13,15 @@
 #include <linux/types.h>
 #include <linux/spi/spi.h>
 
+/* 6.18 -Wmissing-prototypes: stubs are called from nt36xxx.c */
+int32_t nvt_extra_proc_init(void);
+void nvt_extra_proc_deinit(void);
+int32_t nvt_mp_proc_init(void);
+void nvt_mp_proc_deinit(void);
+int32_t nvt_test_data_proc_init(struct spi_device *client);
+void nvt_test_data_proc_deinit(void);
+void tp_enable_doubleclick(bool state);
+
 int32_t nvt_extra_proc_init(void) { return 0; }
 void nvt_extra_proc_deinit(void) { }
 
