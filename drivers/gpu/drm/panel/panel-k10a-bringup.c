@@ -492,8 +492,6 @@ static int lcm_unprepare(struct drm_panel *panel)
 	ctx->prepared = false;
 	return 0;
 }
-static void mode_switch_to_120(struct drm_panel *panel);
-
 static int lcm_prepare(struct drm_panel *panel)
 {
 	struct lcm *ctx = panel_to_lcm(panel);
@@ -667,7 +665,7 @@ static const struct drm_display_mode default_mode = {
 	.vsync_end = 2400 + 54 + 10,		//VSA
 	.vtotal = 2400 + 54 + 10 + 10,	//VBP
 };
-static const struct drm_display_mode mode_90hz = {
+static const struct drm_display_mode mode_90hz __maybe_unused = {
 	/* The DDIC 0x21 setting is 91.2 Hz, not 90.0 Hz.  Keep the DRM
 	 * timing in sync or the DSI FIFO slowly underruns. */
 	.clock = 287000,
