@@ -17,6 +17,14 @@
 #include <linux/debugfs.h>
 #include "android_bl_map.h"
 
+/* 6.18 -Wmissing-prototypes: exported symbols need a prototype in scope */
+int ktz8863a_reg_write_bytes(unsigned char addr, unsigned char value);
+int ktz8863a_reg_read_bytes(char addr, char *buf);
+int ktz8863a_bl_bias_conf(void);
+int ktz8863a_bias_enable(int enable);
+int ktz8863a_brightness_set(int level);
+int ktz8863a_brightness_off(void);
+
 #define KTZ8863A_DISP_REV		0x01
 #define KTZ8863A_DISP_BC1		0x02
 #define KTZ8863A_DISP_BC2		0x03
@@ -588,7 +596,7 @@ int ktz8863a_bias_enable(int enable)
 }
 EXPORT_SYMBOL(ktz8863a_bias_enable);
 
-int ktz8863a_linear_to_android(int brightness)
+static int ktz8863a_linear_to_android(int brightness)
 {
 	if (brightness <= 1)
 		return 1;	/* keep minimum backlight instead of fully off */

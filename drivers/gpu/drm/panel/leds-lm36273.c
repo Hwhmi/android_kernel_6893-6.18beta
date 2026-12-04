@@ -10,6 +10,14 @@
 #include <linux/delay.h>
 #include <uapi/drm/mi_disp.h>
 
+/* 6.18 -Wmissing-prototypes: exported symbols need a prototype in scope */
+int lm36273_reg_write_bytes(unsigned char addr, unsigned char value);
+int lm36273_reg_read_bytes(char addr, char *buf);
+int lm36273_bl_bias_conf(void);
+int lm36273_bias_enable(int enable, int delayMs);
+int lm36273_brightness_set(int level);
+int hbm_brightness_set(uint32_t level);
+
 #define LP36273_DISP_REV		0x01
 #define LP36273_DISP_BC1		0x02
 #define LP36273_DISP_BC2		0x03
