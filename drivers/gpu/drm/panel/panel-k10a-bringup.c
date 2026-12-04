@@ -37,9 +37,57 @@ extern int lm36273_brightness_set(int level);
 #include <linux/of_graph.h>
 #include <linux/platform_device.h>
 #include <linux/vmalloc.h>
-#include "../mediatek/mediatek_v2/mi_disp/mi_dsi_panel.h"
-#include "../mediatek/mediatek_v2/mi_disp/mi_panel_ext.h"
-#include "../mediatek/mediatek_v2/mtk_drm_crtc.h"
+/*
+ * chopin 6.18 built-in: the MTK vendor display stack is absent on this GKI
+ * kernel.  The panel itself only needs these two plain structs, so define them
+ * locally instead of pulling in mi_dsi_panel.h / mtk_drm_crtc.h and their
+ * 50+ header dependency chain (cmdq / ddp / plane / slbc / ...).
+ */
+#include <linux/pinctrl/consumer.h>
+
+struct LCM_setting_table {
+	unsigned int cmd;
+	unsigned char count;
+	unsigned char para_list[64];
+};
+
+struct lcm {
+	struct device *dev;
+	struct drm_panel panel;
+	struct backlight_device *backlight;
+	struct gpio_desc *reset_gpio;
+	struct gpio_desc *bias_pos;
+	struct gpio_desc *dvdd_gpio;
+	struct gpio_desc *cam_gpio;
+	struct gpio_desc *leden_gpio;
+	struct gpio_desc *vddi_gpio;
+
+	bool prepared;
+	bool enabled;
+	bool hbm_en;
+	bool wqhd_en;
+	bool dc_status;
+	bool hbm_enabled;
+	bool lhbm_en;
+	bool doze_suspend;
+
+	int error;
+	const char *panel_info;
+	int dynamic_fps;
+	u32 doze_brightness_state;
+
+	struct pinctrl *pinctrl_gpios;
+	struct pinctrl_state *err_flag_irq;
+
+	u32 max_brightness_clone;
+	u32 factory_max_brightness;
+	struct mutex panel_lock;
+	int bl_max_level;
+	int gir_status;
+	int spr_status;
+	int crc_level;
+	int peak_hdr_status;
+};
 
 extern int ktz8863a_brightness_off(void);
 /*
@@ -51,8 +99,7 @@ extern struct drm_device *drm_dev;
 #ifdef CONFIG_MI_DISP
 #include <uapi/drm/mi_disp.h>
 #endif
-#define CONFIG_MTK_PANEL_EXT
-#if defined(CONFIG_MTK_PANEL_EXT)
+#if 0
 #include "../mediatek/mediatek_v2/mtk_panel_ext.h"
 #include "../mediatek/mediatek_v2/mtk_drm_graphics_base.h"
 #endif
@@ -644,7 +691,7 @@ static const struct drm_display_mode mode_120hz = {
 	.vsync_end = 2400 + 54 + 10,		//VSA
 	.vtotal = 2400 + 54 + 10 + 10,	//VBP
 };
-#if defined(CONFIG_MTK_PANEL_EXT)
+#if 0
 static struct mtk_panel_params ext_params_30hz = {
 	.pll_clk = DATA_RATE / 2,
 	.is_cphy = 0,
@@ -1460,23 +1507,7 @@ static int lcm_probe(struct mipi_dsi_device *dsi)
 		lcm_panel_vddi_enable(dev);
 	else
 		pr_err("%s init vrf18_aif regulator error\n", __func__);
-	{
-		struct gpio_desc *err_irq;
-
-		err_irq = devm_gpiod_get(dev, "mi,esd-err-irq", GPIOD_IN);
-		if (!IS_ERR(err_irq))
-			ext_params.err_flag_irq_gpio = desc_to_gpio(err_irq);
-	}
-	ext_params_30hz.err_flag_irq_gpio = ext_params.err_flag_irq_gpio;
-	ext_params_30hz.err_flag_irq_flags = ext_params.err_flag_irq_flags;
-	ext_params_48hz.err_flag_irq_gpio = ext_params.err_flag_irq_gpio;
-	ext_params_48hz.err_flag_irq_flags = ext_params.err_flag_irq_flags;
-	ext_params_50hz.err_flag_irq_gpio = ext_params.err_flag_irq_gpio;
-	ext_params_50hz.err_flag_irq_flags = ext_params.err_flag_irq_flags;
-	ext_params_90hz.err_flag_irq_gpio = ext_params.err_flag_irq_gpio;
-	ext_params_90hz.err_flag_irq_flags = ext_params.err_flag_irq_flags;
-	ext_params_120hz.err_flag_irq_gpio = ext_params.err_flag_irq_gpio;
-	ext_params_120hz.err_flag_irq_flags = ext_params.err_flag_irq_flags;
+	/* chopin 6.18: MTK ext_params esd-irq wiring dropped with vendor stack */
 	/*
 	 * chopin: the kernel adopts the state the bootloader left, so the panel
 	 * is already initialised when we get here and lcm_prepare() must not
@@ -1516,7 +1547,7 @@ static int lcm_probe(struct mipi_dsi_device *dsi)
 		dev_err(dev, "mipi_dsi_attach failed %d, removing the panel\n", ret);
 		drm_panel_remove(&ctx->panel);
 	}
-#if defined(CONFIG_MTK_PANEL_EXT)
+#if 0
 	//mtk_panel_tch_handle_reg(&ctx->panel);
 	ret = mtk_panel_ext_create(dev, &ext_params, &ext_funcs, &ctx->panel);
 	if (ret < 0)
@@ -1548,12 +1579,12 @@ static int lcm_probe(struct mipi_dsi_device *dsi)
 static void lcm_remove(struct mipi_dsi_device *dsi)
 {
 	struct lcm *ctx = mipi_dsi_get_drvdata(dsi);
-#if defined(CONFIG_MTK_PANEL_EXT)
+#if 0
 	struct mtk_panel_ctx *ext_ctx = find_panel_ctx(&ctx->panel);
 #endif
 	mipi_dsi_detach(dsi);
 	drm_panel_remove(&ctx->panel);
-#if defined(CONFIG_MTK_PANEL_EXT)
+#if 0
 	mtk_panel_detach(ext_ctx);
 	mtk_panel_remove(ext_ctx);
 #endif
