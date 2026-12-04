@@ -577,7 +577,7 @@ Description:
 return:
 	Executive outcomes. 0---success. -1---fail.
 *******************************************************/
-int32_t nvt_read_pid(void)
+static int32_t nvt_read_pid(void)
 {
 	uint8_t buf[4] = {0};
 	int32_t ret = 0;
@@ -907,7 +907,7 @@ Description:
 return:
 	n.a.
 *******************************************************/
-void nvt_ts_wakeup_gesture_report(uint8_t gesture_id, uint8_t *data)
+static void nvt_ts_wakeup_gesture_report(uint8_t gesture_id, uint8_t *data)
 {
 	uint8_t func_type = data[2];
 	uint8_t func_id = data[3];
@@ -1138,7 +1138,7 @@ static int nvt_get_panel_type(struct nvt_ts_data *ts_data)
 	return ts->panel_index;
 }
 
-bool is_lockdown_empty(u8 *lockdown)
+static bool is_lockdown_empty(u8 *lockdown)
 {
 	bool ret = true;
 	int i;

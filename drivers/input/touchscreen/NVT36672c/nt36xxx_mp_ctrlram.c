@@ -1181,7 +1181,7 @@ static void copy_this_line(char *dest, char *src)
 	*copy_to = '\0';
 }
 
-int32_t parse_mp_setting_criteria_item(char **ptr, const char *item_string, int32_t *item_value)
+static int32_t parse_mp_setting_criteria_item(char **ptr, const char *item_string, int32_t *item_value)
 {
 	char *tmp = NULL;
 
@@ -1200,7 +1200,7 @@ int32_t parse_mp_setting_criteria_item(char **ptr, const char *item_string, int3
 	return 0;
 }
 
-int32_t parse_mp_setting_ain_array(char **ptr, const char *item_string, uint8_t *ain_array, uint32_t IC_CFG_SIZE)
+static int32_t parse_mp_setting_ain_array(char **ptr, const char *item_string, uint8_t *ain_array, uint32_t IC_CFG_SIZE)
 {
 	char *tmp = NULL;
 	int32_t i = 0;
@@ -1251,7 +1251,7 @@ int32_t parse_mp_setting_ain_array(char **ptr, const char *item_string, uint8_t 
 	return 0;
 }
 
-int32_t parse_mp_criteria_item_array(char **ptr, const char *item_string, int32_t *item_array)
+static int32_t parse_mp_criteria_item_array(char **ptr, const char *item_string, int32_t *item_array)
 {
 	char *tmp = NULL;
 	int32_t i = 0;
@@ -1686,7 +1686,7 @@ Description:
 return:
 	n.a.
 *******************************************************/
-int32_t nvt_mp_parse_ain(struct device_node *np, const char *name, uint8_t *array, int32_t size)
+static int32_t nvt_mp_parse_ain(struct device_node *np, const char *name, uint8_t *array, int32_t size)
 {
 	struct property *data;
 	int32_t len, ret;
@@ -1724,7 +1724,7 @@ Description:
 return:
 	n.a.
 *******************************************************/
-int32_t nvt_mp_parse_u32(struct device_node *np, const char *name, int32_t *para)
+static int32_t nvt_mp_parse_u32(struct device_node *np, const char *name, int32_t *para)
 {
 	int32_t ret;
 
