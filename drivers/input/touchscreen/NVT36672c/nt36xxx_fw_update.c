@@ -959,7 +959,7 @@ nvt_write_disp_off_retry:
 				buf[4] = 0x00;
 				buf[5] = 0x00;
 				CTP_SPI_READ(ts->client, buf, 6);
-				NVT_ERR("0x3F000 ~ 0x3F004 = 0x%02X 0x%02X 0x%02X 0x%02X 0x02X\n",
+				NVT_ERR("0x3F000 ~ 0x3F004 = 0x%02X 0x%02X 0x%02X 0x%02X 0x%02X\n",
 					buf[1], buf[2], buf[3], buf[4], buf[5]);
 			}
 			/* read 0x3F01A and print */
