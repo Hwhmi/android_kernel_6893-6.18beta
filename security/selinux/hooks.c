@@ -7595,7 +7595,13 @@ static __init int selinux_init(void)
 	pr_info("SELinux:  Initializing.\n");
 
 	memset(&selinux_state, 0, sizeof(selinux_state));
-	enforcing_set(selinux_enforcing_boot);
+	/*
+	 * Bring-up: always start in permissive mode. gki_defconfig does not
+	 * enable CONFIG_SECURITY_SELINUX_DEVELOP, so the default would be
+	 * enforcing and sel_write_enforce is compiled out (NULL) - userspace
+	 * could never relax it. Remove once the port boots cleanly.
+	 */
+	enforcing_set(0);
 	selinux_avc_init();
 	mutex_init(&selinux_state.status_lock);
 	mutex_init(&selinux_state.policy_mutex);
