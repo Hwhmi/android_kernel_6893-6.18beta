@@ -224,13 +224,13 @@
 		method = "smc";
 	};
 	topckgen: topckgen@10000000 {
-		compatible = "mediatek,topckgen", "syscon";
+		compatible = "mediatek,mt6893-topckgen", "syscon";
 		reg = <0x0 0x10000000 0x0 0x1000>;
 		#clock-cells = <0x01>;
 		phandle = <0x3a>;
 	};
 	infracfg_ao: infracfg_ao@10001000 {
-		compatible = "mediatek,infracfg_ao", "syscon";
+		compatible = "mediatek,mt6893-infracfg_ao", "syscon";
 		reg = <0x0 0x10001000 0x0 0x1000>;
 		#clock-cells = <0x01>;
 		phandle = <0x3c>;
@@ -3060,9 +3060,15 @@
 		compatible = "mediatek,mt6893-ufshci", "mediatek,mt8183-ufshci";
 		reg = <0x0 0x11270000 0x0 0x2300>;
 		interrupts = <0x00 0x69 0x04>;
-		clocks = <&infracfg_ao 0x39 &topckgen 0x86>;
-		clock-names = "ufs", "ufs_sel";
-		freq-table-hz = <0x0 0x0 0x0 0x0>;
+		/* CLK_IFRAO_UFS, CLK_IFRAO_UNIPRO_SYSCLK,
+		 * CLK_IFRAO_UFS_MP_SAP_BCLK, CLK_IFRAO_AES
+		 */
+		clocks = <&infracfg_ao 0x3b
+			  &infracfg_ao 0x2d
+			  &infracfg_ao 0x2f
+			  &infracfg_ao 0x3c>;
+		clock-names = "ufs", "unipro_sys", "ufs_mp", "crypt_infra";
+		freq-table-hz = <0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0>;
 		vcc-supply = <&ufs_fixed_vcc>;
 		vcc-fixed-regulator;
 		lanes-per-direction = <0x02>;
@@ -3083,7 +3089,8 @@
 		compatible = "mediatek,mt6893-ufsphy", "mediatek,mt8183-ufsphy";
 		reg = <0x0 0x11fa0000 0x0 0xc000>;
 		#phy-cells = <0x00>;
-		clocks = <&infracfg_ao 0x2d &infracfg_ao 0x2e>;
+		/* CLK_IFRAO_UNIPRO_SYSCLK, CLK_IFRAO_UFS_MP_SAP_BCLK */
+		clocks = <&infracfg_ao 0x2d &infracfg_ao 0x2f>;
 		clock-names = "unipro", "mp";
 		phandle = <0xc5>;
 	};
