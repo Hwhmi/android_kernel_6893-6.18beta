@@ -6,6 +6,7 @@
 #include <linux/clk-provider.h>
 #include <linux/mod_devicetable.h>
 #include <linux/module.h>
+#include <linux/of.h>
 #include <linux/platform_device.h>
 #include <linux/spinlock.h>
 
@@ -2457,7 +2458,24 @@ static struct platform_driver clk_mt6893_drv = {
 		.of_match_table = of_match_clk_mt6893,
 	},
 };
-module_platform_driver(clk_mt6893_drv);
+static int __init clk_mt6893_drv_init(void)
+{
+	struct device_node *np;
+
+	np = of_find_compatible_node(NULL, NULL, "mediatek,mt6893-topckgen");
+	pr_info("CHOPIN-DIAG: clk-mt6893 init, topckgen node %s\n",
+		np ? "found" : "MISSING");
+
+	return platform_driver_register(&clk_mt6893_drv);
+}
+
+static void __exit clk_mt6893_drv_exit(void)
+{
+	platform_driver_unregister(&clk_mt6893_drv);
+}
+
+module_init(clk_mt6893_drv_init);
+module_exit(clk_mt6893_drv_exit);
 
 MODULE_DESCRIPTION("MediaTek MT6893 topckgen and infra_ao clock driver");
 MODULE_LICENSE("GPL");

@@ -9,6 +9,7 @@
 #include <linux/io.h>
 #include <linux/mod_devicetable.h>
 #include <linux/module.h>
+#include <linux/of.h>
 #include <linux/phy/phy.h>
 #include <linux/platform_device.h>
 
@@ -193,7 +194,24 @@ static struct platform_driver ufs_mtk_phy_driver = {
 		.name = "ufs_mtk_phy",
 	},
 };
-module_platform_driver(ufs_mtk_phy_driver);
+static int __init ufs_mtk_phy_drv_init(void)
+{
+	struct device_node *np;
+
+	np = of_find_compatible_node(NULL, NULL, "mediatek,mt8183-ufsphy");
+	pr_info("CHOPIN-DIAG: ufs-phy init, ufsphy node %s\n",
+		np ? "found" : "MISSING");
+
+	return platform_driver_register(&ufs_mtk_phy_driver);
+}
+
+static void __exit ufs_mtk_phy_drv_exit(void)
+{
+	platform_driver_unregister(&ufs_mtk_phy_driver);
+}
+
+module_init(ufs_mtk_phy_drv_init);
+module_exit(ufs_mtk_phy_drv_exit);
 
 MODULE_DESCRIPTION("Universal Flash Storage (UFS) MediaTek MPHY");
 MODULE_AUTHOR("Stanley Chu <stanley.chu@mediatek.com>");

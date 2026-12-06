@@ -2278,6 +2278,8 @@ static int ufs_mtk_probe(struct platform_device *pdev)
 	struct ufs_hba *hba;
 	struct ufs_mtk_host *host;
 
+	dev_info(dev, "CHOPIN-DIAG: ufs probe entered\n");
+
 	reset_node = of_find_compatible_node(NULL, NULL,
 					     "ti,syscon-reset");
 	if (!reset_node) {
@@ -2471,4 +2473,21 @@ MODULE_AUTHOR("Peter Wang <peter.wang@mediatek.com>");
 MODULE_DESCRIPTION("MediaTek UFS Host Driver");
 MODULE_LICENSE("GPL v2");
 
-module_platform_driver(ufs_mtk_pltform);
+static int __init ufs_mtk_drv_init(void)
+{
+	struct device_node *np;
+
+	np = of_find_compatible_node(NULL, NULL, "mediatek,mt8183-ufshci");
+	pr_info("CHOPIN-DIAG: ufs-mediatek init, ufshci node %s\n",
+		np ? "found" : "MISSING");
+
+	return platform_driver_register(&ufs_mtk_pltform);
+}
+
+static void __exit ufs_mtk_drv_exit(void)
+{
+	platform_driver_unregister(&ufs_mtk_pltform);
+}
+
+module_init(ufs_mtk_drv_init);
+module_exit(ufs_mtk_drv_exit);
