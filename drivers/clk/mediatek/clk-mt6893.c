@@ -233,14 +233,7 @@
 #define APUPLL_CON2		0x3A8
 #define APUPLL_CON3		0x3AC
 
-enum subsys_id {
-	APMIXEDSYS = 0,
-	PLL_SYS_NUM = 1,
-};
-
 static DEFINE_SPINLOCK(mt6893_clk_lock);
-
-static void __iomem *plls_base[PLL_SYS_NUM];
 
 static const struct mtk_fixed_factor top_divs[] = {
 	FACTOR(CLK_TOP_ARMPLL_BL0_CK_VRPOC, "armpll_bl0_vrpoc",

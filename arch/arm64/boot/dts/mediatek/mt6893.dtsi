@@ -3060,9 +3060,7 @@
 		compatible = "mediatek,mt6893-ufshci", "mediatek,mt8183-ufshci";
 		reg = <0x0 0x11270000 0x0 0x2300>;
 		interrupts = <0x00 0x69 0x04>;
-		/* CLK_IFRAO_UFS, CLK_IFRAO_UNIPRO_SYSCLK,
-		 * CLK_IFRAO_UFS_MP_SAP_BCLK, CLK_IFRAO_AES
-		 */
+		
 		clocks = <&infracfg_ao 0x3b
 			  &infracfg_ao 0x2d
 			  &infracfg_ao 0x2f
