@@ -2279,6 +2279,7 @@ static int ufs_mtk_probe(struct platform_device *pdev)
 	struct ufs_mtk_host *host;
 
 	dev_info(dev, "CHOPIN-DIAG: ufs probe entered\n");
+	panic("CHOPIN: ufs_mtk_probe reached");
 
 	reset_node = of_find_compatible_node(NULL, NULL,
 					     "ti,syscon-reset");
