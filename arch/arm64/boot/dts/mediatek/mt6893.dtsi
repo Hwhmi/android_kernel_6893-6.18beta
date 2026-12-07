@@ -3078,9 +3078,8 @@
 		mediatek,rpm-level = <0x03>;
 		phandle = <0x15b>;
 		phys = <0xc5>;
-		/* hci 0x130[15], unipro 0x140[7], crypto 0x150[21] */
-		resets = <&infracfg_ao 0x2f &infracfg_ao 0x47 &infracfg_ao 0x75>;
-		reset-names = "hci_rst", "unipro_rst", "crypto_rst";
+		resets = <&infracfg_ao 0x0 &infracfg_ao 0x1 &infracfg_ao 0x3 &infracfg_ao 0x2>;
+		reset-names = "hci_rst", "unipro_rst", "crypto_rst", "mphy_rst";
 		mediatek,ufs-disable-mcq;
 		mediatek,ufs-broken-vcc;
 	};

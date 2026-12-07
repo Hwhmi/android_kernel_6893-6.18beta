@@ -85,3 +85,10 @@ endif
 
 # for cleaning
 subdir- += vdso vdso32
+
+# CHOPIN: board device tree embedded in the kernel image (see chopin-dtb.S).
+# setup_arch() uses it to override the FDT handed over by LK.
+obj-y += chopin-dtb.o
+# Build the dtb via the standard DTC rules (resolves #include dependencies).
+targets += chopin-board.dtb
+$(obj)/chopin-dtb.o: $(obj)/chopin-board.dtb

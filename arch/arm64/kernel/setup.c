@@ -293,6 +293,37 @@ void __init __no_sanitize_address setup_arch(char **cmdline_p)
 	setup_machine_fdt(__fdt_pointer);
 
 	/*
+	 * CHOPIN: replace the FDT LK handed us with the board tree linked into
+	 * this kernel image (arch/arm64/kernel/chopin-dtb.S).
+	 *
+	 * MTK's LK applies the dtbo partition on top of the base tree before it
+	 * starts us.  The stock tree it hands over does not contain the nodes
+	 * our ported drivers need (topckgen / infracfg_ao / ufsphy / ufshci),
+	 * so those drivers log "... node MISSING" and never probe, which is why
+	 * UFS never comes up and init reboots ~20s in.  Asking LK to use our tree
+	 * instead makes its overlay fail (missing __symbols__ fixups) and LK
+	 * refuses to boot at all, so boot.img keeps the stock tree and we swap
+	 * here, right after setup_machine_fdt() has consumed LK's /chosen and
+	 * /memory into memblock.  Everything after this point - reserved-memory
+	 * scanning, paging_init(), unflatten_device_tree() - uses OUR tree.
+	 * Re-scanning /chosen also makes the bootargs in our DTB take effect.
+	 */
+	{
+		extern char _binary_chopin_board_dtb_start[];
+		extern char _binary_chopin_board_dtb_end[];
+
+		pr_info("CHOPIN-DTB: overriding LK FDT with embedded board tree (%d bytes)\n",
+			(int)(_binary_chopin_board_dtb_end -
+			      _binary_chopin_board_dtb_start));
+		/* early_init_dt_verify re-checks the header AND recomputes
+		 * of_fdt_crc32, so the late of_fdt_raw_init() does not reject
+		 * /sys/firmware/fdt with "CRC check failed". */
+		early_init_dt_verify(_binary_chopin_board_dtb_start,
+			     __pa(_binary_chopin_board_dtb_start));
+		early_init_dt_scan_chosen(boot_command_line);
+	}
+
+	/*
 	 * Initialise the static keys early as they may be enabled by the
 	 * cpufeature code and early parameters.
 	 */

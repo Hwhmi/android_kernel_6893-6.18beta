@@ -13,8 +13,10 @@
 #include "clk-gate.h"
 #include "clk-mtk.h"
 #include "clk-mux.h"
+#include "reset.h"
 
 #include <dt-bindings/clock/mt6893-clk.h>
+#include <dt-bindings/reset/mediatek,mt6893-resets.h>
 
 /* bringup config */
 #define MT_CCF_BRINGUP		1
@@ -2425,10 +2427,27 @@ static u16 mt6893_infra_rst_ofs[] = {
 	INFRA_RST4_SET_OFFSET,
 };
 
+/*
+ * reset_xlate() resolves a DT reset specifier through rst_idx_map: the
+ * specifier is an index into this array, and the value is the hardware
+ * (bank << 5 | bit).  Without it the reset controller has rst_idx_map_nr=0
+ * and every reset request fails with -EINVAL, so UFS can never deassert its
+ * resets.  These four entries are the UFS resets, ported from the 7.3.3
+ * MT6893 tree and matching the indices in mt6893.dtsi.
+ */
+static u16 mt6893_infra_rst_idx_map[] = {
+	[MT6893_INFRA_RST1_UFSHCI_SW_RST] = 1 * RST_NR_PER_BANK + 15,
+	[MT6893_INFRA_RST2_UNIPRO_SW_RST] = 2 * RST_NR_PER_BANK + 7,
+	[MT6893_INFRA_RST2_UFSPHY_SW_RST] = 2 * RST_NR_PER_BANK + 9,
+	[MT6893_INFRA_RST3_UFSCPT_SW_RST] = 3 * RST_NR_PER_BANK + 21,
+};
+
 static const struct mtk_clk_rst_desc mt6893_infra_rst_desc = {
 	.version = MTK_RST_SET_CLR,
 	.rst_bank_ofs = mt6893_infra_rst_ofs,
 	.rst_bank_nr = ARRAY_SIZE(mt6893_infra_rst_ofs),
+	.rst_idx_map = mt6893_infra_rst_idx_map,
+	.rst_idx_map_nr = ARRAY_SIZE(mt6893_infra_rst_idx_map),
 };
 
 static const struct mtk_clk_desc mt6893_infra_desc = {
