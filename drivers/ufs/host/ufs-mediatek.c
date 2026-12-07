@@ -10,6 +10,7 @@
 #include <linux/bitfield.h>
 #include <linux/clk.h>
 #include <linux/delay.h>
+#include <linux/kernel.h>
 #include <linux/module.h>
 #include <linux/of.h>
 #include <linux/of_address.h>
@@ -19,6 +20,7 @@
 #include <linux/platform_device.h>
 #include <linux/regulator/consumer.h>
 #include <linux/reset.h>
+#include <linux/string.h>
 
 #include <ufs/ufshcd.h>
 #include "ufshcd-pltfrm.h"
@@ -2279,14 +2281,16 @@ static int ufs_mtk_probe(struct platform_device *pdev)
 	struct ufs_mtk_host *host;
 
 	dev_info(dev, "CHOPIN-DIAG: ufs probe entered\n");
-	panic("CHOPIN: ufs_mtk_probe reached");
 
 	dev_info(dev, "CHOPIN-UFS: probe entered\n");
+
+	/* CHOPIN-DIAG: probe 是否被调用（区分 bind 失败 vs probe 内卡住） */
+	pr_emerg("CHOPIN-DIAG: ufs_mtk_probe ENTERED\n");
 
 	reset_node = of_find_compatible_node(NULL, NULL,
 					     "ti,syscon-reset");
 	if (!reset_node) {
-		dev_notice(dev, "find ti,syscon-reset fail\n");
+		pr_emerg("CHOPIN-DIAG: no ti,syscon-reset -> skip_reset\n");
 		goto skip_reset;
 	}
 	reset_pdev = of_find_device_by_node(reset_node);
@@ -2354,6 +2358,25 @@ skip_phy:
 	 * entering LPM.
 	 */
 	ufs_mtk_dev_vreg_set_lpm(hba, false);
+
+	/*
+	 * UFS-only boards have no eMMC, so the msdc driver never renames
+	 * mmc0's parent to "bootdevice". Rename the UFS platform device
+	 * instead so ueventd can create /dev/block/platform/bootdevice and
+	 * by-name paths used by init (e.g. cust partition) resolve without
+	 * timeout. This is the same fix as the booting 4.19 vendor kernel.
+	 */
+	if (pdev->name) {
+		char *name_backup = kstrdup(pdev->name, GFP_KERNEL);
+
+		if (name_backup) {
+			pdev->name = name_backup;  /* device_rename() frees old name */
+			if (!device_rename(dev, "bootdevice"))
+				pr_notice("[ufs] device renamed to bootdevice.\n");
+			else
+				pr_notice("[ufs] error: device renamed failed.\n");
+		}
+	}
 
 out:
 	of_node_put(phy_node);
