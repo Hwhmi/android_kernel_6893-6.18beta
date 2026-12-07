@@ -2281,6 +2281,8 @@ static int ufs_mtk_probe(struct platform_device *pdev)
 	dev_info(dev, "CHOPIN-DIAG: ufs probe entered\n");
 	panic("CHOPIN: ufs_mtk_probe reached");
 
+	dev_info(dev, "CHOPIN-UFS: probe entered\n");
+
 	reset_node = of_find_compatible_node(NULL, NULL,
 					     "ti,syscon-reset");
 	if (!reset_node) {
@@ -2301,11 +2303,13 @@ static int ufs_mtk_probe(struct platform_device *pdev)
 	}
 	/* supplier is not probed */
 	if (link->status == DL_STATE_DORMANT) {
+		dev_info(dev, "CHOPIN-UFS: reset supplier dormant, defer\n");
 		err = -EPROBE_DEFER;
 		goto out;
 	}
 
 skip_reset:
+	dev_info(dev, "CHOPIN-UFS: reset step done\n");
 	/* find phy node */
 	phy_node = of_parse_phandle(dev->of_node, "phys", 0);
 
@@ -2326,12 +2330,14 @@ skip_reset:
 	}
 
 skip_phy:
+	dev_info(dev, "CHOPIN-UFS: calling ufshcd_pltfrm_init\n");
 	/* perform generic probe */
 	err = ufshcd_pltfrm_init(pdev, &ufs_hba_mtk_vops);
 	if (err) {
-		dev_err(dev, "probe failed %d\n", err);
+		dev_err(dev, "CHOPIN-UFS: ufshcd_pltfrm_init failed %d\n", err);
 		goto out;
 	}
+	dev_info(dev, "CHOPIN-UFS: ufshcd_pltfrm_init ok\n");
 
 	hba = platform_get_drvdata(pdev);
 	if (!hba)
